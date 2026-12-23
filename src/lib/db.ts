@@ -1,0 +1,49 @@
+import Dexie, { type EntityTable } from "dexie";
+import type * as T from "@/types";
+
+export class StudyDatabase extends Dexie {
+  subjects!: EntityTable<T.Subject, "id">;
+  books!: EntityTable<T.Book, "id">;
+  files!: EntityTable<T.BookFile, "id">;
+  chapters!: EntityTable<T.Chapter, "id">;
+  questions!: EntityTable<T.Question, "id">;
+  notes!: EntityTable<T.Note, "id">;
+  attachments!: EntityTable<T.Attachment, "id">;
+  annotations!: EntityTable<T.Annotation, "id">;
+  bookmarks!: EntityTable<T.Bookmark, "id">;
+  cards!: EntityTable<T.Flashcard, "id">;
+  tests!: EntityTable<T.TestResult, "id">;
+  sessions!: EntityTable<T.StudySession, "id">;
+  tasks!: EntityTable<T.PlanTask, "id">;
+  exams!: EntityTable<T.Exam, "id">;
+  kit!: EntityTable<T.KitEntry, "id">;
+  pageText!: EntityTable<T.PageText, "id">;
+  verses!: EntityTable<T.QuranVerse, "id">;
+  surahs!: EntityTable<T.SurahInfo, "id">;
+
+  constructor(name = "studyverse") {
+    super(name);
+    this.version(1).stores({
+      subjects: "id, order",
+      books: "id, subjectId, kind, order",
+      files: "id",
+      chapters: "id, bookId, subjectId, status, nextRevision",
+      questions: "id, subjectId, bookId, chapterId, type, origin",
+      notes: "id, subjectId, chapterId, bookId, updatedAt",
+      attachments: "id, noteId",
+      annotations: "id, bookId, [bookId+page]",
+      bookmarks: "id, bookId, subjectId, [bookId+page]",
+      cards: "id, subjectId, chapterId, due",
+      tests: "id, startedAt",
+      sessions: "id, day, subjectId, bookId, chapterId, kind",
+      tasks: "id, day, subjectId, chapterId",
+      exams: "id, day, subjectId",
+      kit: "id, subjectId, chapterId, kind",
+      pageText: "id, bookId",
+      verses: "id, surah",
+      surahs: "id",
+    });
+  }
+}
+
+export const db = new StudyDatabase();

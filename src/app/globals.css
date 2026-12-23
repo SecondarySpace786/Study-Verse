@@ -1,0 +1,346 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f3f4fa;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --muted: #e9ebf5;
+  --line: #dcdfee;
+  --ink: #191b38;
+  --ink-soft: #565a7d;
+  --ink-faint: #7d81a0;
+  --rail: #17193a;
+  --rail-ink: #c9cce8;
+  --accent: #4b3fd1;
+  --accent-ink: #ffffff;
+  --gold: #f0a81e;
+  --good: #0b7d55;
+  --warn: #a55b00;
+  --bad: #c42b45;
+  --shadow: 230 40% 25%;
+  --sub: var(--accent);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #10122a;
+  --surface: #191c3c;
+  --raised: #21254b;
+  --muted: #262a52;
+  --line: #31365f;
+  --ink: #eceefc;
+  --ink-soft: #b1b5d6;
+  --ink-faint: #8a8fb5;
+  --rail: #0b0d20;
+  --rail-ink: #b5b9dc;
+  --good: #46c997;
+  --warn: #f2b04c;
+  --bad: #ff7d92;
+  --shadow: 230 60% 3%;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: color-mix(in oklab, var(--accent) var(--accent-mix, 100%), white);
+  --color-gold: var(--gold);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-sub: var(--sub);
+  --color-sub-text: color-mix(in oklab, var(--sub) var(--sub-mix, 92%), var(--sub-pole, black));
+  --color-sub-soft: color-mix(in oklab, var(--sub) var(--soft-mix, 11%), var(--surface));
+  --font-sans: var(--font-body), var(--font-naskh), system-ui, sans-serif;
+  --font-display: var(--font-title), var(--font-naskh), sans-serif;
+  --font-urdu: var(--urdu-face), serif;
+  --font-quran: var(--font-amiri), serif;
+  --shadow-card: 0 1px 2px hsl(var(--shadow) / 0.05), 0 6px 18px -8px hsl(var(--shadow) / 0.14);
+  --shadow-lift: 0 2px 4px hsl(var(--shadow) / 0.06), 0 18px 34px -14px hsl(var(--shadow) / 0.3);
+  --radius-card: 1.125rem;
+  --animate-shimmer: shimmer 1.4s infinite linear;
+  --animate-pop: pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-fade: fade 0.16s ease-out;
+  --animate-sheet: sheet 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dark {
+  --accent-mix: 48%;
+  --sub-mix: 52%;
+  --sub-pole: white;
+  --soft-mix: 24%;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    translate: 0 1.5rem;
+    opacity: 0;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    --urdu-face: var(--font-nastaliq);
+    --urdu-leading: 2.15;
+    font-size: calc(16px * var(--font-scale, 1));
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html[data-urdu="naskh"] {
+    --urdu-face: var(--font-naskh);
+    --urdu-leading: 1.85;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 28%, transparent);
+  }
+  /* The whole interface switches to Nastaliq when the language is Urdu, with room for its tall strokes. */
+  html[lang="ur"] {
+    --text-xs--line-height: 2;
+    --text-sm--line-height: 2;
+    --text-base--line-height: 2;
+    --text-lg--line-height: 1.95;
+    --text-xl--line-height: 1.9;
+    --text-2xl--line-height: 1.85;
+    --text-3xl--line-height: 1.8;
+    --text-4xl--line-height: 1.75;
+    --leading-tight: 1.9;
+    --leading-snug: 1.9;
+    --leading-normal: 1.9;
+    --leading-relaxed: 1.9;
+  }
+  html[lang="ur"] body,
+  html[lang="ur"] :is(h1, h2, h3, .font-display) {
+    font-family: var(--font-body), var(--urdu-face), serif;
+    line-height: 1.95;
+  }
+}
+
+/* Nastaliq hangs far below the baseline, so Urdu always gets tall lines and is never clipped. */
+@utility urdu {
+  font-family: var(--font-urdu);
+  line-height: var(--urdu-leading) !important;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+@utility quran {
+  font-family: var(--font-quran);
+  line-height: 2.3 !important;
+  letter-spacing: 0;
+}
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+@utility scroll-none {
+  scrollbar-width: none;
+}
+
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+@utility skeleton {
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklab, var(--muted) 50%, var(--surface)) 50%, var(--muted) 75%) 0 0 / 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* PDF.js text layer: invisible text sits over the page image so it can be selected. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  z-index: 1;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer ::selection {
+  background: rgb(75 63 209 / 0.35);
+}
+
+.pdf-night canvas {
+  filter: invert(0.9) hue-rotate(180deg) contrast(0.95);
+}
+.pdf-comfort canvas {
+  filter: sepia(0.38) brightness(0.95);
+}
+
+.note-body {
+  min-height: 12rem;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.note-body :is(h1, h2, h3) {
+  font-weight: 700;
+  margin: 1em 0 0.35em;
+}
+.note-body h1 {
+  font-size: 1.6em;
+}
+.note-body h2 {
+  font-size: 1.3em;
+}
+.note-body h3 {
+  font-size: 1.1em;
+}
+.note-body p {
+  margin: 0.35em 0;
+}
+.note-body :is(ul, ol) {
+  padding-inline-start: 1.4em;
+  margin: 0.4em 0;
+}
+.note-body ul {
+  list-style: disc;
+}
+.note-body ol {
+  list-style: decimal;
+}
+.note-body blockquote {
+  border-inline-start: 3px solid var(--sub);
+  padding-inline-start: 0.9em;
+  color: var(--ink-soft);
+}
+.note-body a {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+.note-body img {
+  max-width: 100%;
+  border-radius: 0.6rem;
+}
+.note-body code {
+  background: var(--muted);
+  border-radius: 0.3rem;
+  padding: 0.1em 0.35em;
+}
+.note-body ul[data-type="taskList"] {
+  list-style: none;
+  padding: 0;
+}
+.note-body ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.6em;
+}
+.note-body ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.note-body[dir="rtl"],
+.note-body :is(p, h1, h2, h3, li):dir(rtl) {
+  font-family: var(--font-urdu);
+  line-height: var(--urdu-leading);
+}
+
+.print-only {
+  display: none;
+}
+@media print {
+  body.printing > :not(.print-only) {
+    display: none !important;
+  }
+  body.printing > .print-only {
+    display: block;
+    color: black;
+    background: white;
+  }
+  .print-only img.page {
+    width: 100%;
+    break-after: page;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.ProseMirror :dir(rtl) {
+  font-family: var(--font-urdu);
+  line-height: var(--urdu-leading);
+}
