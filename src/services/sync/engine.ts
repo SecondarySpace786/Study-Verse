@@ -68,13 +68,16 @@ export class SyncEngine {
   private async rounds(): Promise<void> {
     do {
       this.again = false;
+      let step = "uploading changes";
       try {
         this.onState("syncing");
         await this.push();
+        step = "downloading changes";
         await this.pull();
         this.onState((await this.db.outbox.count()) ? "pending" : "synced");
       } catch (error) {
-        console.warn("Synchronisation failed.", error);
+        // In the text itself, because the dev server's log drops the details of error objects.
+        console.warn(`Synchronisation failed while ${step}: ${(error as { message?: string })?.message ?? error}`);
         this.onState(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "failed");
         return;
       }

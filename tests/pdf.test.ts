@@ -58,10 +58,17 @@ describe("choosing a textbook PDF", () => {
     expect(await text()).toContain("bundled");
   });
 
+  it("requests the bundled book from an address download managers ignore", async () => {
+    bundled(() => new Response(pdf("bundled")));
+    await getBookBlob(book);
+    expect(fetch).toHaveBeenCalledWith("/book-data/civics");
+  });
+
   it("asks for an upload when a download manager empties the response", async () => {
     bundled(() => new Response(null, { status: 204 }));
     cloud.mockResolvedValue(new Blob([]));
     await expect(getBookBlob(book)).rejects.toThrow(MissingPdfError);
+    await expect(getBookBlob(book)).rejects.toThrow(/cloud storage: rejected, empty file; bundled file: rejected, HTTP 204/);
     expect(await db.files.count()).toBe(0);
   });
 

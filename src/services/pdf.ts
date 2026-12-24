@@ -59,7 +59,9 @@ export async function getBookBlob(book: Book, onProgress?: (fraction: number) =>
 
 /** Opens the book from the saved copy, cloud storage or the bundled file, saving a textbook for offline use. */
 export async function openBook(book: Book, onProgress?: (fraction: number) => void): Promise<{ blob: Blob; doc: PDFDocumentProxy }> {
+  const attempts: string[] = [];
   const log = (message: string) => {
+    attempts.push(message);
     if (process.env.NODE_ENV !== "production") console.info(`[pdf] ${book.id} ${message}`);
   };
   // A file with a fingerprint was uploaded by the student: it is never discarded or swapped for the textbook.
@@ -81,7 +83,8 @@ export async function openBook(book: Book, onProgress?: (fraction: number) => vo
   const found = await firstValidPdf(sources, checkedDocument, log);
   if (!found) {
     if (uploaded && sources.length === 1) throw new Error("The PDF you uploaded could not be opened.");
-    throw new MissingPdfError(url ? "No valid PDF was found for this book." : "This book has no PDF yet.");
+    // The reasons travel with the error because the dev server's log shows errors but not info messages.
+    throw new MissingPdfError(url ? `No valid PDF was found for ${book.id}. ${attempts.join("; ")}` : "This book has no PDF yet.");
   }
   if (found.source !== saved.name) await keepOffline(book, found.blob);
   return found;
@@ -118,7 +121,7 @@ function forgetSavedCopy(bookId: string): Promise<void> {
 }
 
 async function fetchBundled(url: string, onProgress?: (fraction: number) => void): Promise<Blob> {
-  const response = await fetch(url);
+  const response = await fetch(url.replace(/^\/textbooks\/(.+)\.pdf$/, "/book-data/$1"));
   const type = response.headers.get("content-type") ?? "";
   if (response.status === 204) throw new Error("HTTP 204 with no content. A browser extension or download manager may have taken the request.");
   if (!response.ok || !response.body) throw new Error(`HTTP ${response.status} ${type}`);
@@ -133,5 +136,5 @@ async function fetchBundled(url: string, onProgress?: (fraction: number) => void
     received += value.length;
     if (total) onProgress?.(received / total);
   }
-  return new Blob(parts, { type });
+  return new Blob(parts, { type: "application/pdf" });
 }

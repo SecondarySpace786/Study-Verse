@@ -7,11 +7,12 @@ export const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 /** Cloud features are optional: without these variables the app stays local only. */
 export const cloudEnabled = !!supabaseUrl && !!publishableKey;
 
-let client: SupabaseClient | undefined;
+// Kept on the global object so that hot reloading does not create a second auth client.
+const shared = globalThis as { studyverseSupabase?: SupabaseClient };
 
 export function supabase(): SupabaseClient {
   if (!cloudEnabled) throw new Error("Cloud sync is not configured.");
-  return (client ??= createClient(supabaseUrl!, publishableKey!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
+  return (shared.studyverseSupabase ??= createClient(supabaseUrl!, publishableKey!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
 }
 
 export async function downloadTextbook(file: string): Promise<Blob | null> {
