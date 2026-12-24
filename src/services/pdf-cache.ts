@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { db } from "@/lib/db";
-import { closePdf, getBookBlob, openPdf, pageText } from "@/services/pdf";
+import { closePdf, openBook, pageText } from "@/services/pdf";
 import type { Book, PageText } from "@/types";
 
 interface Entry {
@@ -18,7 +18,7 @@ export function acquirePdf(book: Book, onProgress?: (fraction: number) => void):
   const key = keyOf(book);
   let entry = entries.get(key);
   if (!entry) {
-    entry = { promise: getBookBlob(book, onProgress).then(openPdf), users: 0 };
+    entry = { promise: openBook(book, onProgress).then(({ doc }) => doc), users: 0 };
     entries.set(key, entry);
     entry.promise.catch(() => entries.delete(key));
   }

@@ -16,6 +16,9 @@ export function supabase(): SupabaseClient {
 
 export async function downloadTextbook(file: string): Promise<Blob | null> {
   if (!cloudEnabled) return null;
-  const { data } = await supabase().storage.from("textbooks").download(file);
+  const { data: auth } = await supabase().auth.getSession();
+  if (!auth.session) throw new Error("not signed in, so cloud textbooks cannot be read");
+  const { data, error } = await supabase().storage.from("textbooks").download(file);
+  if (error) throw new Error(error.message);
   return data;
 }

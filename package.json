@@ -6,7 +6,7 @@
     "assets": "node scripts/copy-assets.mjs",
     "textbooks": "node scripts/fetch-textbooks.mjs",
     "textbooks:upload": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/upload-textbooks.mjs",
-    "cloud:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-cloud.mjs",
+    "cloud:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-cloud.mjs",
     "predev": "pnpm assets",
     "dev": "next dev",
     "prebuild": "pnpm assets",

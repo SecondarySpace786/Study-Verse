@@ -1,6 +1,8 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { db } from "@/lib/db";
+import { firstValidPdf, type PdfSource } from "@/services/pdf-source";
 import { downloadTextbook } from "@/services/supabase";
+import { changeLocally } from "@/services/sync/engine";
 import type { Book } from "@/types";
 
 const ASSETS = "/vendor/pdfjs/";
@@ -48,15 +50,56 @@ export async function pageText(page: PDFPageProxy): Promise<string> {
 
 export class MissingPdfError extends Error {}
 
-/** Returns the stored PDF, copying a bundled textbook into the browser on first use. */
+/** Returns a usable PDF for the book. */
 export async function getBookBlob(book: Book, onProgress?: (fraction: number) => void): Promise<Blob> {
-  const stored = await db.files.get(book.id);
-  if (stored) return stored.blob;
-  if (!book.bundledUrl) throw new MissingPdfError("This book has no PDF yet.");
+  const { blob, doc } = await openBook(book, onProgress);
+  await closePdf(doc);
+  return blob;
+}
 
-  const blob = (await fetchBundled(book.bundledUrl, onProgress)) ?? (await downloadTextbook(book.bundledUrl.split("/").pop()!));
-  if (!blob) throw new MissingPdfError("The PDF for this book is not on this device yet.");
-  if ((await blob.slice(0, 5).text()) !== "%PDF-") throw new MissingPdfError("The downloaded file is not a valid PDF.");
+/** Opens the book from the saved copy, cloud storage or the bundled file, saving a textbook for offline use. */
+export async function openBook(book: Book, onProgress?: (fraction: number) => void): Promise<{ blob: Blob; doc: PDFDocumentProxy }> {
+  const log = (message: string) => {
+    if (process.env.NODE_ENV !== "production") console.info(`[pdf] ${book.id} ${message}`);
+  };
+  // A file with a fingerprint was uploaded by the student: it is never discarded or swapped for the textbook.
+  const uploaded = !!book.fingerprint;
+  const saved: PdfSource = {
+    name: "saved copy",
+    load: async () => (await db.files.get(book.id))?.blob ?? null,
+    discard: uploaded ? undefined : () => forgetSavedCopy(book.id),
+  };
+  const url = book.bundledUrl;
+  const sources = [saved];
+  if (url && !(uploaded && (await db.files.get(book.id)))) {
+    sources.push(
+      { name: "cloud storage", load: () => downloadTextbook(url.split("/").pop()!) },
+      { name: "bundled file", load: () => fetchBundled(url, onProgress) },
+    );
+  }
+
+  const found = await firstValidPdf(sources, checkedDocument, log);
+  if (!found) {
+    if (uploaded && sources.length === 1) throw new Error("The PDF you uploaded could not be opened.");
+    throw new MissingPdfError(url ? "No valid PDF was found for this book." : "This book has no PDF yet.");
+  }
+  if (found.source !== saved.name) await keepOffline(book, found.blob);
+  return found;
+}
+
+/** Reading the last page catches downloads that were cut short. */
+async function checkedDocument(blob: Blob): Promise<PDFDocumentProxy> {
+  const doc = await openPdf(blob);
+  try {
+    await doc.getPage(doc.numPages);
+    return doc;
+  } catch (error) {
+    await closePdf(doc);
+    throw error;
+  }
+}
+
+async function keepOffline(book: Book, blob: Blob): Promise<void> {
   try {
     await db.files.put({ id: book.id, blob, name: `${book.title}.pdf` });
     await db.books.update(book.id, { hasFile: true, fileSize: blob.size });
@@ -64,12 +107,21 @@ export async function getBookBlob(book: Book, onProgress?: (fraction: number) =>
     // Storage may be full. Reading still works from memory for this visit.
     console.warn("The PDF could not be saved for offline use.", error);
   }
-  return blob;
 }
 
-async function fetchBundled(url: string, onProgress?: (fraction: number) => void): Promise<Blob | null> {
-  const response = await fetch(url).catch(() => null);
-  if (!response?.ok || !response.body || response.headers.get("content-type")?.includes("text/html")) return null;
+/** Removes only the file. Notes, bookmarks and reading progress stay, and nothing is deleted in the cloud. */
+function forgetSavedCopy(bookId: string): Promise<void> {
+  return changeLocally(db, [db.files, db.books], async () => {
+    await db.files.delete(bookId);
+    await db.books.update(bookId, { hasFile: false });
+  });
+}
+
+async function fetchBundled(url: string, onProgress?: (fraction: number) => void): Promise<Blob> {
+  const response = await fetch(url);
+  const type = response.headers.get("content-type") ?? "";
+  if (response.status === 204) throw new Error("HTTP 204 with no content. A browser extension or download manager may have taken the request.");
+  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status} ${type}`);
   const total = Number(response.headers.get("content-length")) || 0;
   const reader = response.body.getReader();
   const parts: Uint8Array<ArrayBuffer>[] = [];
@@ -81,5 +133,5 @@ async function fetchBundled(url: string, onProgress?: (fraction: number) => void
     received += value.length;
     if (total) onProgress?.(received / total);
   }
-  return new Blob(parts, { type: "application/pdf" });
+  return new Blob(parts, { type });
 }

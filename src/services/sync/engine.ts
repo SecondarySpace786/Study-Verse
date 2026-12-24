@@ -20,6 +20,14 @@ interface Tagged {
 
 export class OwnerMismatchError extends Error {}
 
+/** Runs a change that stays on this device: the sync hooks ignore it. */
+export function changeLocally(db: StudyDatabase, tables: Table[], change: () => Promise<unknown>): Promise<void> {
+  return db.transaction("rw", tables, async (transaction) => {
+    (transaction as unknown as Tagged).fromRemote = true;
+    await change();
+  });
+}
+
 export class SyncEngine {
   private running: Promise<void> | null = null;
   private again = false;
@@ -180,17 +188,11 @@ export class SyncEngine {
   }
 
   private write(table: string, id: string, row: Row): Promise<void> {
-    return this.db.transaction("rw", this.table(table), async (transaction) => {
-      (transaction as unknown as Tagged).fromRemote = true;
-      await this.table(table).put({ ...row, id: this.keyOf(table, id) });
-    });
+    return changeLocally(this.db, [this.table(table)], () => this.table(table).put({ ...row, id: this.keyOf(table, id) }));
   }
 
   private remove(table: string, id: string): Promise<void> {
-    return this.db.transaction("rw", this.table(table), async (transaction) => {
-      (transaction as unknown as Tagged).fromRemote = true;
-      await this.table(table).delete(this.keyOf(table, id));
-    });
+    return changeLocally(this.db, [this.table(table)], () => this.table(table).delete(this.keyOf(table, id)));
   }
 
   /** Moves binary fields into file storage and leaves a reference in their place. */

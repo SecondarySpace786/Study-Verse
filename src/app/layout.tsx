@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${body.variable} ${title.variable} ${nastaliq.variable} ${naskh.variable} ${amiri.variable} antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${body.variable} ${title.variable} ${nastaliq.variable} ${naskh.variable} ${amiri.variable} antialiased`}>
       <body>
         <Providers>
           <Shell>{children}</Shell>

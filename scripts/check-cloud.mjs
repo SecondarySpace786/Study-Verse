@@ -2,6 +2,8 @@
 // With --live it also creates two temporary users to prove sync, access rules and Realtime, then deletes them.
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { TEXTBOOKS } from "../src/data/textbooks.ts";
 
 const { NEXT_PUBLIC_SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishable, SUPABASE_SECRET_KEY: secret } = process.env;
 if (!url || !publishable || !secret) throw new Error("Set the Supabase URL, publishable key and secret key in .env or .env.local");
@@ -23,8 +25,7 @@ for (const name of ["user-files", "textbooks"]) {
   const bucket = buckets.data?.find((b) => b.id === name);
   report(`private bucket "${name}"`, !!bucket && !bucket.public, buckets.error?.message ?? "missing or public");
 }
-const books = await admin.storage.from("textbooks").list();
-console.log(`      ${books.data?.length ?? 0} textbook files uploaded`);
+for (const book of TEXTBOOKS.filter((b) => b.file)) await checkTextbook(`${book.file}.pdf`, book.totalPages);
 
 const signedOut = await connect(publishable).from("records").select("id").limit(1);
 report("signed-out visitors read nothing", !!signedOut.error || signedOut.data.length === 0);
@@ -33,6 +34,29 @@ const settings = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: pub
 console.log(`      sign-ups ${settings.disable_signup ? "disabled" : "OPEN"}, Google sign-in ${settings.external?.google ? "on" : "off"}`);
 
 if (process.argv.includes("--live") && !table.error) await live();
+
+/** Downloads the stored file the way a browser would and proves it is the whole book. */
+async function checkTextbook(name, expectedPages) {
+  try {
+    const signed = await admin.storage.from("textbooks").createSignedUrl(name, 60);
+    if (signed.error) throw new Error(signed.error.message);
+    const response = await fetch(signed.data.signedUrl);
+    const type = response.headers.get("content-type");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const facts = `HTTP ${response.status}, ${type}, ${bytes.length} bytes`;
+    if (!response.ok) throw new Error(facts);
+    if (!Buffer.from(bytes.subarray(0, 1024)).includes("%PDF-")) throw new Error(`no PDF signature (${facts})`);
+    const task = getDocument({ data: bytes, verbosity: 0 });
+    const doc = await task.promise;
+    for (let page = 1; page <= doc.numPages; page++) await doc.getPage(page);
+    const pages = doc.numPages;
+    await task.destroy();
+    if (pages !== expectedPages) throw new Error(`${pages} pages, expected ${expectedPages} (${facts})`);
+    report(`textbook ${name}: ${facts}, signature ok, ${pages} pages`, true);
+  } catch (error) {
+    report(`textbook ${name}`, false, error.message);
+  }
+}
 
 async function signedInUser(created) {
   const email = `check-${randomUUID()}@example.com`;
