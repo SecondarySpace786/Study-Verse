@@ -1,9 +1,10 @@
 "use client";
 
-import { Languages, Menu as MenuIcon, Moon, Search, Sun, User, Wifi, WifiOff } from "lucide-react";
+import { Languages, Menu as MenuIcon, Moon, Search, Sun, Wifi, WifiOff } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ProfileMenu } from "@/components/profile/profile-menu";
 import { SyncStatus } from "@/components/sync/sync-status";
 import { tr } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { useUi } from "@/stores/ui";
 export function Topbar() {
   const online = useOnline();
   const { resolvedTheme, setTheme } = useTheme();
-  const { language, set, name, photo } = useSettings();
+  const { language, set } = useSettings();
   const { setSearch, setMobileNav } = useUi();
   const dark = resolvedTheme === "dark";
   return (
@@ -50,12 +51,7 @@ export function Topbar() {
               {dark ? <Sun className="!size-4.5" /> : <Moon className="!size-4.5" />}
             </Button>
           </Tooltip>
-          <Link href="/settings" aria-label={tr("Profile and settings")} className="ms-1 grid size-9 place-items-center overflow-hidden rounded-full bg-accent text-sm font-bold text-accent-ink">
-            {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- stored as a data URL
-              <img src={photo} alt="" className="size-full object-cover" />
-            ) : name ? name.trim()[0]?.toUpperCase() : <User className="size-4" />}
-          </Link>
+          <ProfileMenu />
         </div>
       </div>
     </header>

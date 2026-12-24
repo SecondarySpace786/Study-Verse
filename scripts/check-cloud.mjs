@@ -25,6 +25,9 @@ for (const name of ["user-files", "textbooks"]) {
   const bucket = buckets.data?.find((b) => b.id === name);
   report(`private bucket "${name}"`, !!bucket && !bucket.public, buckets.error?.message ?? "missing or public");
 }
+const profiles = await admin.from("profiles").select("id").limit(1);
+report("profiles table", !profiles.error, profiles.error?.message);
+
 for (const book of TEXTBOOKS.filter((b) => b.file)) await checkTextbook(`${book.file}.pdf`, book.totalPages);
 
 const signedOut = await connect(publishable).from("records").select("id").limit(1);
@@ -94,6 +97,13 @@ async function live() {
     report(`Realtime event (${Date.now() - started} ms)`, arrived);
 
     await push("older", 1);
+    if (!profiles.error) {
+      await first.client.from("profiles").update({ custom_name: "Check" }).eq("id", first.id);
+      const own = await first.client.from("profiles").select("id,custom_name");
+      report("profile is created and editable", own.data?.length === 1 && own.data[0].custom_name === "Check", own.error?.message);
+      const other = await second.client.from("profiles").select("id").eq("id", first.id);
+      report("another account cannot read the profile", !other.error && other.data.length === 0, other.error?.message);
+    }
     const mine = await first.client.from("records").select("data").eq("id", "check");
     report("older write is ignored", mine.data?.[0]?.data.title === "newer", mine.error?.message);
     const theirs = await second.client.from("records").select("data");

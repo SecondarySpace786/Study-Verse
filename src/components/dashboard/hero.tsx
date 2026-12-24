@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { CalendarClock, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useProfile } from "@/hooks/use-profile";
 import { dateLocale, nameOf, tr } from "@/lib/i18n";
 import { Ring } from "@/components/ui/progress";
 import { QUOTES } from "@/data/quotes";
@@ -59,7 +60,8 @@ function Shelf({ books, subjects }: { books: Book[]; subjects: Map<string, Subje
 
 export function Hero({ books, subjects, todaySeconds }: { books: Book[]; subjects: Map<string, Subject>; todaySeconds: number }) {
   const now = useNow();
-  const { name, dailyGoalMinutes, examDate } = useSettings();
+  const { dailyGoalMinutes, examDate } = useSettings();
+  const { name } = useProfile();
   const greeting = now.getHours() < 12 ? "Good morning" : now.getHours() < 17 ? "Good afternoon" : "Good evening";
   const quote = QUOTES[Math.abs(daysBetween("2026-01-01", dayKey(now))) % QUOTES.length];
   const examDays = daysUntilExam(examDate);
@@ -74,8 +76,8 @@ export function Hero({ books, subjects, todaySeconds }: { books: Book[]; subject
           <p className="font-medium text-rail-ink">
             <time dateTime={now.toISOString()}>{now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, <span className="tabular-nums">{now.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12: true })}</span></time>
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-[2.9rem]">{tr(greeting)}{name.trim() && `, ${name.trim().split(" ")[0]}`}</h1>
-          {!name.trim() && <Link href="/settings" className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-rail-ink underline decoration-white/30 underline-offset-4 hover:text-white"><Settings2 className="size-4" /> {tr("Add your name and photo")}</Link>}
+          <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-[2.9rem]">{tr(greeting)}{name && `, ${name.split(" ")[0]}`}</h1>
+          {!name && <Link href="/profile" className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-rail-ink underline decoration-white/30 underline-offset-4 hover:text-white"><Settings2 className="size-4" /> {tr("Add your name and photo")}</Link>}
           <figure className="mt-5 max-w-xl border-s-2 border-gold ps-4" lang={hasUrdu(quoteText) ? "ur" : "en"} dir={hasUrdu(quoteText) ? "rtl" : "ltr"}>
             <blockquote className={cn("whitespace-pre-line text-white/92", quote.quran ? "quran text-2xl" : hasUrdu(quoteText) ? "urdu text-lg" : "text-lg leading-relaxed")}>{quoteText}</blockquote>
             {quote.by && <figcaption className="urdu text-sm text-rail-ink">{quote.by}</figcaption>}

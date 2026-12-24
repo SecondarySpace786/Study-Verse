@@ -1,9 +1,12 @@
 "use client";
 
 import { CloudOff } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { tr } from "@/lib/i18n";
+import { Avatar } from "@/components/profile/avatar";
+import { useProfile } from "@/hooks/use-profile";
 import { EmptyState, PageHeader } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
@@ -27,6 +30,7 @@ export function AccountView() {
 
 function Account() {
   const { email, problem } = useSync();
+  const { name, avatar } = useProfile();
   const [recovering, setRecovering] = useState(false);
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((event) => event === "PASSWORD_RECOVERY" && setRecovering(true));
@@ -37,7 +41,13 @@ function Account() {
   if (!email) return <SignIn />;
   return (
     <section className="card max-w-md space-y-3 p-5">
-      <p className="font-semibold">{tr("Signed in as {0}", email)}</p>
+      <Link href="/profile" className="flex items-center gap-3">
+        <Avatar src={avatar} name={name} className="size-12" />
+        <span className="min-w-0">
+          <span dir="auto" className="block truncate font-bold">{name || tr("No name yet")}</span>
+          <span className="block truncate text-sm text-ink-soft">{tr("Signed in as {0}", email)}</span>
+        </span>
+      </Link>
       {problem && <p className="rounded-xl bg-bad/10 p-3 text-sm">{problem}</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => void run(supabase().auth.signOut({ scope: "local" }), "Signed out")}>{tr("Sign out")}</Button>

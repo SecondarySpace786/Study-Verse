@@ -115,4 +115,12 @@ export const UR_CLOUD: Record<string, string> = {
   "What are the important points here?": "یہاں کے اہم نکات کیا ہیں؟",
   "Ask me MCQs one by one": "مجھ سے MCQs ایک ایک کر کے پوچھیں",
   "Take my oral test on this chapter": "اس باب کا میرا زبانی امتحان لیں",
+  "No name yet": "ابھی نام درج نہیں",
+  "My Profile": "میری پروفائل",
+  "Your profile could not be saved. Check your connection and try again.": "آپ کی پروفائل محفوظ نہیں ہو سکی۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔",
+  "Use Google picture": "گوگل والی تصویر استعمال کریں",
+  "Profile menu": "پروفائل مینو",
+  "Sign Out": "سائن آؤٹ",
+  "Your saved profile could not be loaded: {0}": "آپ کی محفوظ پروفائل نہیں کھل سکی: {0}",
+  "Sign in to keep your profile on every device": "ہر ڈیوائس پر پروفائل رکھنے کے لیے سائن ان کریں",
 };

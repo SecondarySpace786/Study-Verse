@@ -8,6 +8,7 @@ import { tr } from "@/lib/i18n";
 import { ConfirmHost } from "@/components/ui/confirm";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Logo } from "@/components/layout/logo";
+import { ProfileSync } from "@/components/profile/profile-sync";
 import { SyncProvider } from "@/components/sync/sync-provider";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
@@ -68,6 +69,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <TooltipProvider delayDuration={250}>
           <Boot>
             <SyncProvider />
+            <ProfileSync />
             {children}
           </Boot>
           <ConfirmHost />

@@ -1,12 +1,13 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Bell, BookOpen, Camera, DatabaseBackup, HardDrive, Palette, Trash2, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, DatabaseBackup, HardDrive, Palette, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { tr } from "@/lib/i18n";
+import { NameField, PictureEditor } from "@/components/profile/profile-editor";
 import { PageHeader } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
@@ -14,7 +15,6 @@ import { Field, Input, Segmented, Select, Switch } from "@/components/ui/fields"
 import { ProgressBar } from "@/components/ui/progress";
 import { CUSTOM_COLORS } from "@/data/subjects";
 import { cn, formatBytes, percent } from "@/lib/utils";
-import { imageToDataUrl } from "@/services/notes";
 import { askNotificationPermission } from "@/services/reminders";
 import { listFiles, removeLocalPdf } from "@/services/storage";
 import { useSettings, type Settings } from "@/stores/settings";
@@ -28,8 +28,7 @@ const SECTIONS = [["profile", "Profile"], ["appearance", "Appearance"], ["readin
 export function SettingsView() {
   const s = useSettings();
   const { theme, setTheme } = useTheme();
-  const photo = useRef<HTMLInputElement>(null);
-  const text = (key: "name" | "klass" | "board" | "session") => ({ value: s[key], onChange: (e: { target: { value: string } }) => s.set({ [key]: e.target.value } as Partial<Settings>) });
+  const text = (key: "klass" | "board" | "session") => ({ value: s[key], onChange: (e: { target: { value: string } }) => s.set({ [key]: e.target.value } as Partial<Settings>) });
 
   return (
     <>
@@ -39,17 +38,9 @@ export function SettingsView() {
         <div className="max-w-3xl space-y-6">
           <Section id="profile" icon={UserRound} title={tr("Profile")}>
             <div className="flex flex-col gap-6 sm:flex-row">
-              <div className="text-center">
-                <button type="button" onClick={() => photo.current?.click()} aria-label={tr("Change photo")} className="group relative mx-auto grid size-24 place-items-center overflow-hidden rounded-full bg-accent text-3xl font-bold text-accent-ink">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- stored as a data URL */}
-                  {s.photo ? <img src={s.photo} alt="" className="size-full object-cover" /> : (s.name.trim()[0]?.toUpperCase() ?? <UserRound className="size-9" />)}
-                  <span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"><Camera className="size-6" /></span>
-                </button>
-                {s.photo && <Button variant="ghost" size="sm" className="mt-2" onClick={() => s.set({ photo: "" })}>{tr("Remove")}</Button>}
-                <input ref={photo} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; try { s.set({ photo: await imageToDataUrl(file, 256) }); } catch { toast.error(tr("That picture could not be opened.")); } }} />
-              </div>
+              <PictureEditor />
               <div className="grid grid-cols-1 flex-1 gap-4 sm:grid-cols-2">
-                <Field label={tr("Name")}><Input dir="auto" maxLength={60} {...text("name")} /></Field>
+                <NameField />
                 <Field label={tr("Class")}><Input dir="ltr" className="rtl:text-right" {...text("klass")} /></Field>
                 <Field label={tr("Board")}><Input dir="ltr" className="rtl:text-right" {...text("board")} /></Field>
                 <Field label={tr("Academic session")}><Input dir="ltr" className="rtl:text-right" {...text("session")} /></Field>

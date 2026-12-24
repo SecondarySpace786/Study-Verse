@@ -17,7 +17,7 @@ The PDFs are saved in `public/textbooks/`, which git ignores. They come from ilm
    1. **Project URL**
    2. **Publishable key** (`sb_publishable_...`), safe for the browser
    3. **Secret key** (`sb_secret_...`), which bypasses all access rules. Keep it out of git and never prefix it with `NEXT_PUBLIC_`.
-3. Open **SQL Editor**, paste all of `supabase/migrations/0001_init.sql` and run it. It is safe to run again.
+3. Open **SQL Editor**, paste all of `supabase/migrations/0001_init.sql` and run it, then do the same with `0002_profiles.sql`. Both are safe to run again.
 4. In **Authentication > URL Configuration**, add `<your app address>/account` as a redirect URL.
 5. For Google sign-in, enable the Google provider under **Authentication > Sign In / Providers**.
 6. Create your account on the app's Account page, then turn off **Allow new users to sign up**. Anyone who can sign up can read the uploaded textbooks and use your AI key.

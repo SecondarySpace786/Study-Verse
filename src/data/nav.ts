@@ -66,5 +66,5 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 
 export const MOBILE_NAV: NavItem[] = [NAV[0].items[0], NAV[0].items[1], { label: "Tests & Quizzes", href: "/quizzes", icon: ClipboardCheck }, NAV[2].items[4]];
 
-export const ALL_ROUTES = [...NAV.flatMap((g) => g.items.map((i) => i.href)), "/questions/all", "/book", "/reader", "/quizzes/take", "/results/view"];
+export const ALL_ROUTES = [...NAV.flatMap((g) => g.items.map((i) => i.href)), "/profile", "/questions/all", "/book", "/reader", "/quizzes/take", "/results/view"];
 

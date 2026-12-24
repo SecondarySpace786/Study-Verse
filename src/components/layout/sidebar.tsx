@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { tr } from "@/lib/i18n";
 import { Logo } from "@/components/layout/logo";
+import { Avatar } from "@/components/profile/avatar";
+import { useProfile } from "@/hooks/use-profile";
 import { Tooltip } from "@/components/ui/tooltip";
 import { NAV } from "@/data/nav";
 import { cn } from "@/lib/utils";
@@ -14,6 +16,21 @@ import { useSettings } from "@/stores/settings";
 import { useUi } from "@/stores/ui";
 
 const ACTIVE_PARENT: Record<string, string> = { "/book": "/library", "/quizzes/take": "/quizzes", "/results/view": "/results" };
+
+function SidebarProfile({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const { name, email, avatar } = useProfile();
+  return (
+    <Link href="/profile" onClick={onNavigate} aria-label={tr("My Profile")} className={cn("mx-3 flex shrink-0 items-center gap-3 rounded-xl p-2 text-rail-ink transition hover:bg-white/7 hover:text-white", collapsed && "justify-center px-0")}>
+      <Avatar src={avatar} name={name} className="size-8" />
+      {!collapsed && (
+        <span className="min-w-0">
+          <span dir="auto" className="block truncate text-sm font-semibold">{name || tr("My Profile")}</span>
+          {email && <span dir="ltr" className="block truncate text-xs text-rail-ink/60">{email}</span>}
+        </span>
+      )}
+    </Link>
+  );
+}
 
 function NavList({ collapsed, id, onNavigate }: { collapsed: boolean; id: string; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -64,6 +81,7 @@ export function Sidebar() {
         {!collapsed && <span className="font-display text-xl font-extrabold tracking-tight text-white">StudyVerse</span>}
       </div>
       <NavList collapsed={collapsed} id="rail-active" />
+      <SidebarProfile collapsed={collapsed} />
       <button
         type="button"
         onClick={() => set({ sidebarCollapsed: !collapsed })}
@@ -101,6 +119,7 @@ export function MobileSidebar() {
                   <Dialog.Close aria-label={tr("Close menu")} className="grid size-10 place-items-center rounded-xl text-rail-ink hover:bg-white/10"><X className="size-5" /></Dialog.Close>
                 </div>
                 <NavList collapsed={false} id="sheet-active" onNavigate={() => setMobileNav(false)} />
+                <div className="pb-3"><SidebarProfile collapsed={false} onNavigate={() => setMobileNav(false)} /></div>
               </motion.div>
             </Dialog.Content>
           </Dialog.Portal>
