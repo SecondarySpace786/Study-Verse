@@ -52,4 +52,13 @@ export class StudyDatabase extends Dexie {
   }
 }
 
-export const db = new StudyDatabase();
+/** The signed-in account's database. The sign-in gate chooses it before any page reads from it. */
+export let db = new StudyDatabase();
+
+export function selectDatabase(name: string): StudyDatabase {
+  if (db.name !== name) {
+    db.close();
+    db = new StudyDatabase(name);
+  }
+  return db;
+}

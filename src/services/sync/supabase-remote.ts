@@ -23,7 +23,10 @@ export class SupabaseRemote implements RemoteStore {
 
   async push(records: SyncRecord[]): Promise<void> {
     if (!records.length) return;
-    const rows = records.map((r) => ({ tbl: r.table, id: r.id, data: r.data, updated_at: r.updatedAt, deleted: r.deleted }));
+    // Another tab may have signed in as someone else while this upload was being prepared.
+    const { data: auth } = await this.client.auth.getSession();
+    if (auth.session?.user.id !== this.userId) throw new Error("The signed-in account changed.");
+    const rows = records.map((r) => ({ user_id: this.userId, tbl: r.table, id: r.id, data: r.data, updated_at: r.updatedAt, deleted: r.deleted }));
     const { error } = await this.client.rpc("push_records", { rows });
     if (error) throw error;
   }
@@ -32,7 +35,7 @@ export class SupabaseRemote implements RemoteStore {
     const records: SyncRecord[] = [];
     let after = Math.max(0, cursor - OVERLAP);
     for (;;) {
-      const { data, error } = await this.client.from("records").select("tbl,id,data,updated_at,deleted,seq").gt("seq", after).order("seq").limit(PAGE);
+      const { data, error } = await this.client.from("records").select("tbl,id,data,updated_at,deleted,seq").eq("user_id", this.userId).gt("seq", after).order("seq").limit(PAGE);
       if (error) throw error;
       const rows = data as RecordRow[];
       records.push(...rows.map((r) => ({ table: r.tbl, id: r.id, data: r.data, updatedAt: r.updated_at, deleted: r.deleted })));

@@ -108,6 +108,12 @@ async function live() {
     report("older write is ignored", mine.data?.[0]?.data.title === "newer", mine.error?.message);
     const theirs = await second.client.from("records").select("data");
     report("another account cannot read it", !theirs.error && theirs.data.length === 0, theirs.error?.message);
+    const forged = await second.client.rpc("push_records", { rows: [{ user_id: first.id, tbl: "exams", id: "forged", data: {}, updated_at: 3, deleted: false }] });
+    report("another account cannot write into it", !!forged.error, "run supabase/migrations/0003_account_isolation.sql");
+    await second.client.from("records").update({ data: { title: "changed" } }).eq("user_id", first.id);
+    await second.client.from("records").delete().eq("user_id", first.id);
+    const kept = await first.client.from("records").select("data").eq("id", "check");
+    report("another account cannot change or delete it", kept.data?.[0]?.data.title === "newer", kept.error?.message);
 
     const path = `${first.id}/check.txt`;
     const upload = await first.client.storage.from("user-files").upload(path, new Blob(["ok"]));

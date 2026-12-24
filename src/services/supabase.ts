@@ -15,6 +15,13 @@ export function supabase(): SupabaseClient {
   return (shared.studyverseSupabase ??= createClient(supabaseUrl!, publishableKey!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
 }
 
+/** Proves to this app's own server routes who is asking. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  if (!cloudEnabled) return {};
+  const { data } = await supabase().auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+}
+
 export async function downloadTextbook(file: string): Promise<Blob | null> {
   if (!cloudEnabled) return null;
   const { data: auth } = await supabase().auth.getSession();

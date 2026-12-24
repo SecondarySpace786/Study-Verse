@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { db } from "@/lib/db";
 import { firstValidPdf, type PdfSource } from "@/services/pdf-source";
-import { downloadTextbook } from "@/services/supabase";
+import { authHeaders, downloadTextbook } from "@/services/supabase";
 import { changeLocally } from "@/services/sync/engine";
 import type { Book } from "@/types";
 
@@ -121,7 +121,7 @@ function forgetSavedCopy(bookId: string): Promise<void> {
 }
 
 async function fetchBundled(url: string, onProgress?: (fraction: number) => void): Promise<Blob> {
-  const response = await fetch(url.replace(/^\/textbooks\/(.+)\.pdf$/, "/book-data/$1"));
+  const response = await fetch(url.replace(/^\/textbooks\/(.+)\.pdf$/, "/book-data/$1"), { headers: await authHeaders() });
   const type = response.headers.get("content-type") ?? "";
   if (response.status === 204) throw new Error("HTTP 204 with no content. A browser extension or download manager may have taken the request.");
   if (!response.ok || !response.body) throw new Error(`HTTP ${response.status} ${type}`);

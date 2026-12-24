@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { useAuth } from "@/stores/auth";
 
 export async function listFiles(): Promise<{ id: string; title: string; size: number; bundled: boolean }[]> {
   const books = new Map((await db.books.toArray()).map((b) => [b.id, b]));
@@ -17,8 +18,9 @@ export async function removeLocalPdf(id: string): Promise<void> {
   });
 }
 
-/** Clears everything on this device and starts again from the bundled textbooks. */
+/** Clears this account's copy on this device. What is already in the cloud comes back on the next start. */
 export async function resetEverything(): Promise<void> {
   await db.delete();
-  for (const key of Object.keys(localStorage)) if (key.startsWith("studyverse")) localStorage.removeItem(key);
+  const userId = useAuth.getState().userId;
+  for (const key of [`studyverse-settings:${userId}`, "studyverse-reminders", "studyverse-theme"]) localStorage.removeItem(key);
 }

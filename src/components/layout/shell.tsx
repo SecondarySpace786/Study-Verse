@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { tr } from "@/lib/i18n";
+import { isAuthPage } from "@/lib/routes";
 import { BackgroundJobs } from "@/components/layout/background-jobs";
 import { FocusPill } from "@/components/layout/focus-pill";
 import { MobileSidebar, Sidebar } from "@/components/layout/sidebar";
@@ -16,6 +17,8 @@ const QuickNote = dynamic(() => import("@/components/notes/quick-note").then((m)
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // Sign-in pages have no navigation, search or study tools.
+  if (isAuthPage(pathname)) return <>{children}</>;
   const immersive = pathname === "/reader" || pathname === "/quizzes/take";
   const globals = (
     <>

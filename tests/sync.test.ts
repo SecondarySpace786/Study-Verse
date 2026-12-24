@@ -119,6 +119,48 @@ describe("SyncEngine", () => {
     expect((await phone.db.outbox.toArray()).map((e) => e.key)).toEqual(["files:big"]);
   });
 
+  it("does not let a new device overwrite cloud progress before it has downloaded it", async () => {
+    const cloud = new FakeCloud();
+    const phone = await device(cloud, "phone");
+    await phone.db.exams.add(exam("e1", "Real title"));
+    await until(async () => !(await phone.db.outbox.count()));
+
+    cloud.offline = true;
+    const laptop = await device(cloud, "laptop", "user", (db) => db.exams.add(exam("e1", "Fresh default")));
+    await laptop.db.exams.update("e1", { title: "Edited before download" });
+    cloud.offline = false;
+    await laptop.engine.sync();
+
+    await until(async () => (await laptop.db.exams.get("e1"))?.title === "Real title");
+    await phone.engine.sync();
+    expect((await phone.db.exams.get("e1"))?.title).toBe("Real title");
+  });
+
+  it("does not bring back a default row the student had deleted", async () => {
+    const cloud = new FakeCloud();
+    const phone = await device(cloud, "phone", "user", (db) => db.exams.add(exam("seed", "Default")));
+    await phone.db.exams.delete("seed");
+    await until(async () => !(await phone.db.outbox.count()));
+
+    const again = await device(cloud, "again", "user", (db) => db.exams.add(exam("seed", "Default")));
+    expect(await again.db.exams.get("seed")).toBeUndefined();
+  });
+
+  it("confirms everything is in the cloud before a device may be cleared", async () => {
+    const cloud = new FakeCloud();
+    const phone = await device(cloud, "phone");
+    phone.engine.stop();
+    await phone.db.exams.add(exam("e1", "Added while sync was off"));
+    expect(await phone.engine.flush()).toBe(true);
+
+    const laptop = await device(cloud, "laptop");
+    expect((await laptop.db.exams.get("e1"))?.title).toBe("Added while sync was off");
+
+    cloud.offline = true;
+    await laptop.db.exams.add(exam("e2", "Not uploaded"));
+    expect(await laptop.engine.flush()).toBe(false);
+  });
+
   it("refuses to mix two accounts on one device", async () => {
     const cloud = new FakeCloud();
     const { db, engine } = await device(cloud, "phone", "first");

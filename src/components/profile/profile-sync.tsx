@@ -26,11 +26,10 @@ export function ProfileSync() {
   useEffect(() => {
     if (!cloudEnabled) return;
     const current = (controller ??= profileController(supabaseProfiles(supabase()), localProfile));
-    const { data } = supabase().auth.onAuthStateChange((event, session) => {
+    const { data } = supabase().auth.onAuthStateChange((_, session) => {
       // Supabase calls must not run inside the auth callback itself.
       if (session) return void setTimeout(() => void current.signIn(session.user));
       current.signOut();
-      if (event === "SIGNED_OUT") useSettings.getState().set({ name: "", photo: "" });
     });
     const refresh = () => void current.refresh();
     window.addEventListener("online", refresh);

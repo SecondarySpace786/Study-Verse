@@ -18,6 +18,7 @@ export const useProfileStore = create<ProfileStore>()(
       set: (changes) => set(changes),
       reset: () => set(SIGNED_OUT),
     }),
-    { name: "studyverse-profile" },
+    // The workspace names the account's key before loading it.
+    { name: "studyverse-profile", skipHydration: true },
   ),
 );

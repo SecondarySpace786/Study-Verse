@@ -5,7 +5,7 @@ import { getBookBlob, MissingPdfError } from "@/services/pdf";
 import { downloadTextbook } from "@/services/supabase";
 import type { Book } from "@/types";
 
-vi.mock("@/services/supabase", () => ({ downloadTextbook: vi.fn() }));
+vi.mock("@/services/supabase", () => ({ downloadTextbook: vi.fn(), authHeaders: async () => ({ Authorization: "Bearer token" }) }));
 
 // Stands in for PDF.js: a file containing "broken" has a PDF header but cannot be parsed.
 vi.mock("pdfjs-dist", () => ({
@@ -61,7 +61,7 @@ describe("choosing a textbook PDF", () => {
   it("requests the bundled book from an address download managers ignore", async () => {
     bundled(() => new Response(pdf("bundled")));
     await getBookBlob(book);
-    expect(fetch).toHaveBeenCalledWith("/book-data/civics");
+    expect(fetch).toHaveBeenCalledWith("/book-data/civics", { headers: { Authorization: "Bearer token" } });
   });
 
   it("asks for an upload when a download manager empties the response", async () => {
