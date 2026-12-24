@@ -1,12 +1,25 @@
 import { db } from "@/lib/db";
-import { buildQuestions, isAnswered, isChoice, scoreOf } from "@/lib/tests";
+import { buildQuestions, isAnswered, isChoice, isGradable, scoreOf } from "@/lib/tests";
 import { uid } from "@/lib/utils";
-import type { TestConfig, TestResult } from "@/types";
+import type { Question, TestConfig, TestResult } from "@/types";
 
 export async function startTest(config: TestConfig): Promise<TestResult | null> {
   const questions = buildQuestions(await db.questions.toArray(), config);
   if (!questions.length) return null;
   const result: TestResult = { id: uid(), config: { ...config, count: questions.length }, questions, answers: questions.map((q) => ({ questionId: q.id, review: false })), startedAt: Date.now(), seconds: 0 };
+  await db.tests.add(result);
+  return result;
+}
+
+/** A test made of exactly the chosen questions, in order. Returns null if none can be graded. */
+export async function startTestWith(chosen: Question[], title: string): Promise<TestResult | null> {
+  const questions = chosen.filter(isGradable);
+  if (!questions.length) return null;
+  const config: TestConfig = {
+    title, subjectIds: [...new Set(questions.map((q) => q.subjectId))], chapterIds: [], types: [...new Set(questions.map((q) => q.type))],
+    difficulty: "any", count: questions.length, minutes: 0, totalMarks: questions.length, shuffle: false, mode: "exam", source: "all",
+  };
+  const result: TestResult = { id: uid(), config, questions, answers: questions.map((q) => ({ questionId: q.id, review: false })), startedAt: Date.now(), seconds: 0 };
   await db.tests.add(result);
   return result;
 }

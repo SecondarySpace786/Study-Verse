@@ -5,6 +5,8 @@
   "scripts": {
     "assets": "node scripts/copy-assets.mjs",
     "textbooks": "node scripts/fetch-textbooks.mjs",
+    "textbooks:upload": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/upload-textbooks.mjs",
+    "cloud:check": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-cloud.mjs",
     "predev": "pnpm assets",
     "dev": "next dev",
     "prebuild": "pnpm assets",
@@ -15,9 +17,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@supabase/supabase-js": "^2.121.0",
     "@tiptap/extension-image": "^3.35.3",
     "@tiptap/extension-list": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
@@ -41,6 +45,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

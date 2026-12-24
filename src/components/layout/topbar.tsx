@@ -4,6 +4,7 @@ import { Languages, Menu as MenuIcon, Moon, Search, Sun, User, Wifi, WifiOff } f
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SyncStatus } from "@/components/sync/sync-status";
 import { tr } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -35,6 +36,7 @@ export function Topbar() {
           <kbd className="ms-auto hidden rounded-md bg-muted px-1.5 py-0.5 font-sans text-xs font-semibold sm:block">{tr("Ctrl K")}</kbd>
         </button>
         <div className="ms-auto flex items-center gap-1">
+          <SyncStatus />
           <span role="status" className={cn("hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold md:inline-flex", online ? "text-good" : "bg-gold/20 text-warn")}>
             {online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />} {tr(online ? "Online" : "Offline")}
           </span>

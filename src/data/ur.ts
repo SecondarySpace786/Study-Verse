@@ -1,8 +1,10 @@
+import { UR_CLOUD } from "@/data/ur-cloud";
 import { UR_PAGES } from "@/data/ur-pages";
 
 /** Urdu interface text, keyed by the English original. */
 export const UR: Record<string, string> = {
   ...UR_PAGES,
+  ...UR_CLOUD,
   Workspace: "ورک اسپیس", Dashboard: "ڈیش بورڈ", "My Library": "میری لائبریری", "Continue Reading": "پڑھنا جاری رکھیں", Bookmarks: "نشانیاں", "Recently Opened": "حال ہی میں کھولی گئیں",
   "Study Material": "مطالعاتی مواد", Chapters: "ابواب", Exercises: "مشقیں", "Important Questions": "اہم سوالات", "Short Questions": "مختصر سوالات", "Long Questions": "تفصیلی سوالات", MCQs: "کثیر الانتخابی سوالات", "Past Papers": "سابقہ پرچے",
   "Learning Tools": "سیکھنے کے اوزار", "My Notes": "میرے نوٹس", Flashcards: "فلیش کارڈز", "Tests & Quizzes": "ٹیسٹ اور کوئز", "Revision Center": "دہرائی مرکز", "Study Planner": "مطالعہ منصوبہ", "Focus Mode": "یکسوئی موڈ",

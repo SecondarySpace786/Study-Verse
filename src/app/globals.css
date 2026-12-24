@@ -314,7 +314,20 @@
 .print-only {
   display: none;
 }
+@page paper {
+  size: A4;
+  margin: 14mm 14mm 16mm;
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font: 9pt sans-serif;
+    color: #000;
+  }
+}
+
 @media print {
+  .print-only .paper-sheet {
+    page: paper;
+  }
   body.printing > :not(.print-only) {
     display: none !important;
   }

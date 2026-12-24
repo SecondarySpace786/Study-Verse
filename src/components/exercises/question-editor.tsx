@@ -18,7 +18,7 @@ type EditorTarget = { question: Question } | ({ question?: undefined; type?: Que
 const useEditorStore = create<{ target: EditorTarget | null }>(() => ({ target: null }));
 export const openQuestionEditor = (target: EditorTarget) => useEditorStore.setState({ target });
 
-const TYPE_NAMES: Record<QuestionType, string> = { mcq: "MCQ", short: "Short question", long: "Long question", blank: "Fill in the blank", truefalse: "True or false", additional: "Additional question" };
+const TYPE_NAMES: Record<QuestionType, string> = { mcq: "MCQ", short: "Short question", long: "Long question", blank: "Fill in the blank", truefalse: "True or false", matching: "Matching", translation: "Translation", grammar: "Grammar", additional: "Additional question" };
 
 export function blankQuestion(fields: Partial<Question> & Pick<Question, "subjectId" | "text" | "type">): Question {
   return { id: uid(), origin: "custom", options: [], answer: "", explanation: "", difficulty: "medium", topic: "", important: false, learned: false, revise: false, wrongCount: 0, createdAt: Date.now(), ...fields };

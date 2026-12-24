@@ -1,6 +1,6 @@
 import {
-  BarChart3, BookMarked, BookOpen, Brain, CalendarDays, ClipboardCheck, ClipboardList, DatabaseBackup, FileQuestion, FileText, Gauge, History, LayoutDashboard,
-  Layers, Library, ListChecks, ListTree, MessageSquareText, NotebookPen, Settings, SquarePen, Star, TextQuote, Timer, Trophy, type LucideIcon,
+  BarChart3, BookMarked, BookOpen, Brain, CalendarDays, ClipboardCheck, ClipboardList, CloudCog, Database, DatabaseBackup, FileQuestion, FileText, Gauge, History, LayoutDashboard,
+  Layers, Library, ListChecks, ListTree, MessageSquareText, NotebookPen, Printer, Settings, SquarePen, Star, TextQuote, Timer, Trophy, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -30,6 +30,8 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { label: "Long Questions", href: "/questions/long", icon: TextQuote },
       { label: "MCQs", href: "/questions/mcqs", icon: ListChecks },
       { label: "Past Papers", href: "/past-papers", icon: FileText },
+      { label: "Question Bank", href: "/questions/all", icon: Database },
+      { label: "Paper Generator", href: "/papers", icon: Printer },
     ],
   },
   {
@@ -56,6 +58,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { label: "Manage Books", href: "/manage", icon: ClipboardList },
       { label: "Settings", href: "/settings", icon: Settings },
+      { label: "Account & Sync", href: "/account", icon: CloudCog },
       { label: "Data Backup", href: "/settings/backup", icon: DatabaseBackup },
     ],
   },

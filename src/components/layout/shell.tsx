@@ -11,6 +11,7 @@ import { MobileSidebar, Sidebar } from "@/components/layout/sidebar";
 import { MobileTabs, Topbar } from "@/components/layout/topbar";
 
 const CommandPalette = dynamic(() => import("@/components/layout/command-palette").then((m) => m.CommandPalette), { ssr: false });
+const Tutor = dynamic(() => import("@/components/tutor/tutor").then((m) => m.Tutor), { ssr: false });
 const QuickNote = dynamic(() => import("@/components/notes/quick-note").then((m) => m.QuickNote), { ssr: false });
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -21,6 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <BackgroundJobs />
       <CommandPalette />
       <QuickNote />
+      <Tutor />
     </>
   );
   if (immersive) return <>{children}{globals}</>;

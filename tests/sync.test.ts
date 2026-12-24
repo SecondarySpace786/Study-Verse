@@ -1,0 +1,128 @@
+import "fake-indexeddb/auto";
+import { afterEach, describe, expect, it } from "vitest";
+import { StudyDatabase } from "@/lib/db";
+import type { RemoteStore, SyncRecord } from "@/lib/sync/types";
+import { OwnerMismatchError, SyncEngine } from "@/services/sync/engine";
+
+class FakeCloud implements RemoteStore {
+  private rows = new Map<string, SyncRecord & { seq: number }>();
+  private files = new Map<string, Blob>();
+  private listeners = new Set<() => void>();
+  private seq = 0;
+  offline = false;
+
+  async push(records: SyncRecord[]) {
+    if (this.offline) throw new Error("offline");
+    for (const record of records) {
+      const key = `${record.table}:${record.id}`;
+      if ((this.rows.get(key)?.updatedAt ?? 0) <= record.updatedAt) this.rows.set(key, { ...record, seq: ++this.seq });
+    }
+    this.listeners.forEach((listener) => listener());
+  }
+  async pull(cursor: number) {
+    if (this.offline) throw new Error("offline");
+    const records = [...this.rows.values()].filter((r) => r.seq > cursor).sort((a, b) => a.seq - b.seq);
+    return { records, cursor: this.seq };
+  }
+  subscribe(onChange: () => void) {
+    this.listeners.add(onChange);
+    return () => void this.listeners.delete(onChange);
+  }
+  async upload(path: string, blob: Blob) {
+    this.files.set(path, blob);
+  }
+  async download(path: string) {
+    return this.files.get(path)!;
+  }
+}
+
+let clock = 1000;
+const open: { db: StudyDatabase; engine: SyncEngine }[] = [];
+
+async function device(cloud: FakeCloud, name: string, userId = "user", prepare?: (db: StudyDatabase) => Promise<unknown>) {
+  const db = new StudyDatabase(`${name}-${++clock}`);
+  await prepare?.(db);
+  const engine = new SyncEngine(db, cloud, userId, undefined, () => ++clock);
+  await engine.start();
+  open.push({ db, engine });
+  return { db, engine };
+}
+
+const exam = (id: string, title: string) => ({ id, title, day: "2027-01-01", time: "09:00" });
+
+async function until(check: () => Promise<boolean>) {
+  for (let i = 0; i < 200; i++) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("The devices did not converge.");
+}
+
+afterEach(async () => {
+  for (const { db, engine } of open.splice(0)) {
+    engine.stop();
+    await db.delete();
+  }
+});
+
+describe("SyncEngine", () => {
+  it("sends changes and deletions between two devices", async () => {
+    const cloud = new FakeCloud();
+    const phone = await device(cloud, "phone");
+    const laptop = await device(cloud, "laptop");
+
+    await phone.db.exams.add(exam("e1", "Civics"));
+    await until(async () => (await laptop.db.exams.get("e1"))?.title === "Civics");
+
+    await laptop.db.exams.delete("e1");
+    await until(async () => !(await phone.db.exams.get("e1")));
+  });
+
+  it("queues offline changes and sends them after reconnecting", async () => {
+    const cloud = new FakeCloud();
+    const phone = await device(cloud, "phone");
+    const laptop = await device(cloud, "laptop");
+
+    cloud.offline = true;
+    await phone.db.exams.add(exam("e1", "Offline"));
+    await until(async () => (await phone.db.outbox.count()) === 1);
+    cloud.offline = false;
+    await phone.engine.sync();
+    await until(async () => (await laptop.db.exams.get("e1"))?.title === "Offline");
+  });
+
+  it("keeps local data and both reading histories when a device joins", async () => {
+    const cloud = new FakeCloud();
+    const book = (readPages: number[]) => ({ id: "civ", subjectId: "civ", readPages, lastPage: 1 }) as never;
+    await device(cloud, "phone", "user", (db) => db.books.add(book([1, 2])));
+    const laptop = await device(cloud, "laptop", "user", async (db) => {
+      await db.books.add(book([3]));
+      await db.exams.add(exam("local", "Kept"));
+    });
+
+    expect((await laptop.db.books.get("civ"))?.readPages).toEqual([1, 2, 3]);
+    expect(await laptop.db.exams.get("local")).toBeDefined();
+  });
+
+  it("keeps syncing when one file cannot be uploaded", async () => {
+    const cloud = new FakeCloud();
+    const phone = await device(cloud, "phone");
+    const laptop = await device(cloud, "laptop");
+    cloud.upload = async () => {
+      throw new Error("too large");
+    };
+
+    await phone.db.files.add({ id: "big", blob: new Blob(["pdf"]), name: "big.pdf" });
+    await phone.db.exams.add(exam("e1", "Still sent"));
+
+    await until(async () => (await laptop.db.exams.get("e1"))?.title === "Still sent");
+    expect((await phone.db.outbox.toArray()).map((e) => e.key)).toEqual(["files:big"]);
+  });
+
+  it("refuses to mix two accounts on one device", async () => {
+    const cloud = new FakeCloud();
+    const { db, engine } = await device(cloud, "phone", "first");
+    engine.stop();
+    await expect(new SyncEngine(db, cloud, "second").start()).rejects.toBeInstanceOf(OwnerMismatchError);
+  });
+});

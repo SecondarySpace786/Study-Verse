@@ -1,0 +1,21 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+/** The publishable key is safe in the browser: Row Level Security decides what it can reach. */
+export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+export const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+/** Cloud features are optional: without these variables the app stays local only. */
+export const cloudEnabled = !!supabaseUrl && !!publishableKey;
+
+let client: SupabaseClient | undefined;
+
+export function supabase(): SupabaseClient {
+  if (!cloudEnabled) throw new Error("Cloud sync is not configured.");
+  return (client ??= createClient(supabaseUrl!, publishableKey!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
+}
+
+export async function downloadTextbook(file: string): Promise<Blob | null> {
+  if (!cloudEnabled) return null;
+  const { data } = await supabase().storage.from("textbooks").download(file);
+  return data;
+}

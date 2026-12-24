@@ -24,6 +24,8 @@ const SCHEMA = {
   pageText: { bookId: "string", page: "number", text: "string" },
   verses: { surah: "number", ayah: "number", arabic: "string", words: "array" },
   surahs: { intro: "string" },
+  papers: { name: "string", header: "object", sections: "array" },
+  chats: { title: "string", messages: "array" },
 } as const;
 
 type TableName = keyof typeof SCHEMA;
@@ -149,7 +151,7 @@ export async function restoreBackup(db: StudyDatabase, backup: Backup, mode: Res
   await db.transaction("rw", db.tables, async () => {
     const localFiles = new Set(await db.files.toCollection().primaryKeys());
     const localCovers = new Map((await db.books.toArray()).map((b) => [b.id, b.cover]));
-    if (mode === "replace") await Promise.all(db.tables.filter((t) => t.name !== "files").map((t) => t.clear()));
+    if (mode === "replace") await Promise.all(db.tables.filter((t) => !["files", "meta", "outbox", "prefs"].includes(t.name)).map((t) => t.clear()));
 
     const put = async (table: Table, rows: Row[]) => {
       if (mode !== "keep-mine") return void (await table.bulkPut(rows));

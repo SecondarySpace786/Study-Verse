@@ -1,7 +1,8 @@
 "use client";
 
-import { Bookmark, Brain, Check, CircleCheckBig, Eye, EyeOff, Layers, MoreHorizontal, Pencil, Star, Trash2, X } from "lucide-react";
+import { Bookmark, Brain, Check, CircleCheckBig, Eye, EyeOff, Flame, Layers, MoreHorizontal, NotebookPen, Pencil, Printer, Sparkles, Star, Trash2, Volume2, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { nameOf, tr } from "@/lib/i18n";
@@ -15,9 +16,12 @@ import { readerHref } from "@/lib/links";
 import { isChoice } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { newCard } from "@/services/cards";
+import { speak } from "@/services/speech";
+import { useSelection } from "@/stores/selection";
+import { askTutor } from "@/stores/tutor";
 import type { Question, QuestionOrigin, QuestionType, Subject } from "@/types";
 
-export const TYPE_LABELS: Record<QuestionType, string> = { mcq: "MCQ", short: "Short question", long: "Long question", blank: "Fill in the blank", truefalse: "True or false", additional: "Additional" };
+export const TYPE_LABELS: Record<QuestionType, string> = { mcq: "MCQ", short: "Short question", long: "Long question", blank: "Fill in the blank", truefalse: "True or false", matching: "Matching", translation: "Translation", grammar: "Grammar", additional: "Additional" };
 export const ORIGIN_LABELS: Record<QuestionOrigin, string> = { textbook: "Textbook exercise", practice: "StudyVerse practice", custom: "Added by me" };
 
 export function answerOf(question: Question): string {
@@ -49,7 +53,18 @@ export function OptionList({ question, choice, revealed, onChoose }: { question:
   );
 }
 
-export function QuestionCard({ question, number, subject, reveal, showSubject }: { question: Question; number: number; subject?: Subject; reveal: boolean; showSubject?: boolean }) {
+interface CardProps {
+  question: Question;
+  number: number;
+  subject?: Subject;
+  reveal: boolean;
+  showSubject?: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
+}
+
+export function QuestionCard({ question, number, subject, reveal, showSubject, selected, onSelect }: CardProps) {
+  const router = useRouter();
   const [shown, setShown] = useState<boolean>();
   const [choice, setChoice] = useState<number>();
   const [writing, setWriting] = useState(false);
@@ -58,7 +73,7 @@ export function QuestionCard({ question, number, subject, reveal, showSubject }:
   const noKey = choices && question.correct === undefined;
   const open = shown ?? reveal;
   const answer = answerOf(question);
-  const flag = (key: "important" | "learned" | "revise") => void db.questions.update(question.id, { [key]: !question[key] } as Partial<Question>);
+  const flag = (key: "important" | "learned" | "revise" | "difficult") => void db.questions.update(question.id, { [key]: !question[key] } as Partial<Question>);
 
   const choose = (index: number) => {
     if (noKey) {
@@ -82,8 +97,11 @@ export function QuestionCard({ question, number, subject, reveal, showSubject }:
   return (
     <article style={subjectStyle(subject?.color)} className="card p-4 sm:p-5">
       <header className="mb-2 flex items-start gap-1">
+        {onSelect && <input type="checkbox" className="me-2 mt-2 size-4 accent-[var(--accent)]" checked={!!selected} onChange={onSelect} aria-label={tr("Select question")} />}
         <p className="flex min-w-0 flex-1 flex-wrap gap-x-3 pt-1.5 text-xs font-medium text-ink-soft">
           <span className="font-bold text-sub-text">{number}</span><span>{tr(TYPE_LABELS[question.type])}</span>{showSubject && subject && <span>{nameOf(subject)}</span>}<span>{tr(ORIGIN_LABELS[question.origin])}</span>
+          {question.keyFrom === "ai" && <span className="text-warn">{tr("AI key, unverified")}</span>}
+          {question.difficult && <span className="text-bad">{tr("Difficult")}</span>}
           {question.wrongCount > 0 && <span className="text-bad">{tr("Missed {0} {1}", question.wrongCount, question.wrongCount === 1 ? tr("time") : tr("times"))}</span>}
         </p>
         <Flag label={tr("Important")} on={question.important} onClick={() => flag("important")}><Star /></Flag>
@@ -94,6 +112,11 @@ export function QuestionCard({ question, number, subject, reveal, showSubject }:
           actions={[
             { label: tr("Edit question"), icon: Pencil, onSelect: () => openQuestionEditor({ question }) },
             { label: tr("Make a flashcard"), icon: Layers, onSelect: () => void toCard() },
+            { label: tr("Listen"), icon: Volume2, onSelect: () => speak([question.text, ...question.options, open ? answer : ""].join(". ")) },
+            { label: tr("Explain with AI"), icon: Sparkles, onSelect: () => askTutor(question) },
+            { label: tr(question.difficult ? "Unmark difficult" : "Mark as difficult"), icon: Flame, onSelect: () => flag("difficult") },
+            { label: tr(question.note === undefined ? "Add personal note" : "Edit personal note"), icon: NotebookPen, onSelect: () => void db.questions.update(question.id, { note: question.note ?? "" }) },
+            { label: tr("Add to a paper or print"), icon: Printer, onSelect: () => { useSelection.getState().send([question]); router.push("/papers"); } },
             { label: tr("Delete question"), icon: Trash2, onSelect: () => void remove(), danger: true, separated: true },
           ]}
         />
@@ -107,6 +130,7 @@ export function QuestionCard({ question, number, subject, reveal, showSubject }:
           {question.explanation && <><p className="mt-3 text-xs font-semibold text-ink-soft">{tr("Explanation")}</p><Text as="p" className="mt-1 whitespace-pre-line leading-relaxed">{question.explanation}</Text></>}
         </div>
       )}
+      {question.note !== undefined && <Textarea key={question.note} aria-label={tr("Personal note")} placeholder={tr("Personal note")} className="mt-3 min-h-16" defaultValue={question.note} onBlur={(e) => void db.questions.update(question.id, { note: e.target.value.trim() || undefined })} />}
       {writing && (
         <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault(); void db.questions.update(question.id, { answer: draft.trim() }); setWriting(false); setShown(true); toast.success(tr("Answer saved")); }}>
           <Textarea autoFocus aria-label={tr("My answer")} placeholder={tr("Write the answer in your own words")} className="min-h-32" value={draft} onChange={(e) => setDraft(e.target.value)} />

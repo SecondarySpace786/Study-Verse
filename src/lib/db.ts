@@ -20,6 +20,11 @@ export class StudyDatabase extends Dexie {
   pageText!: EntityTable<T.PageText, "id">;
   verses!: EntityTable<T.QuranVerse, "id">;
   surahs!: EntityTable<T.SurahInfo, "id">;
+  papers!: EntityTable<T.QuestionPaper, "id">;
+  outbox!: EntityTable<T.OutboxEntry, "key">;
+  meta!: EntityTable<T.MetaEntry, "id">;
+  prefs!: EntityTable<T.PrefsRow, "id">;
+  chats!: EntityTable<T.Chat, "id">;
 
   constructor(name = "studyverse") {
     super(name);
@@ -43,6 +48,7 @@ export class StudyDatabase extends Dexie {
       verses: "id, surah",
       surahs: "id",
     });
+    this.version(2).stores({ papers: "id, updatedAt", outbox: "key", meta: "id", prefs: "id", chats: "id, updatedAt" });
   }
 }
 

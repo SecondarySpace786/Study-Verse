@@ -30,7 +30,7 @@ interface ImportTarget {
 const useImport = create<{ target: ImportTarget | null }>(() => ({ target: null }));
 export const openQuestionImport = (target: ImportTarget) => useImport.setState({ target });
 
-const NAMES: Record<QuestionType, string> = { mcq: "MCQ", short: "Short", long: "Long", blank: "Blank", truefalse: "True/false", additional: "Additional" };
+const NAMES: Record<QuestionType, string> = { mcq: "MCQ", short: "Short", long: "Long", blank: "Blank", truefalse: "True/false", matching: "Matching", translation: "Translation", grammar: "Grammar", additional: "Additional" };
 
 export function QuestionImport() {
   const target = useImport((s) => s.target);

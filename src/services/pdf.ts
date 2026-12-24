@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { db } from "@/lib/db";
+import { downloadTextbook } from "@/services/supabase";
 import type { Book } from "@/types";
 
 const ASSETS = "/vendor/pdfjs/";
@@ -53,10 +54,22 @@ export async function getBookBlob(book: Book, onProgress?: (fraction: number) =>
   if (stored) return stored.blob;
   if (!book.bundledUrl) throw new MissingPdfError("This book has no PDF yet.");
 
-  const response = await fetch(book.bundledUrl).catch(() => null);
-  if (!response?.ok || !response.body || response.headers.get("content-type")?.includes("text/html")) {
-    throw new MissingPdfError("The PDF for this book is not on this device yet.");
+  const blob = (await fetchBundled(book.bundledUrl, onProgress)) ?? (await downloadTextbook(book.bundledUrl.split("/").pop()!));
+  if (!blob) throw new MissingPdfError("The PDF for this book is not on this device yet.");
+  if ((await blob.slice(0, 5).text()) !== "%PDF-") throw new MissingPdfError("The downloaded file is not a valid PDF.");
+  try {
+    await db.files.put({ id: book.id, blob, name: `${book.title}.pdf` });
+    await db.books.update(book.id, { hasFile: true, fileSize: blob.size });
+  } catch (error) {
+    // Storage may be full. Reading still works from memory for this visit.
+    console.warn("The PDF could not be saved for offline use.", error);
   }
+  return blob;
+}
+
+async function fetchBundled(url: string, onProgress?: (fraction: number) => void): Promise<Blob | null> {
+  const response = await fetch(url).catch(() => null);
+  if (!response?.ok || !response.body || response.headers.get("content-type")?.includes("text/html")) return null;
   const total = Number(response.headers.get("content-length")) || 0;
   const reader = response.body.getReader();
   const parts: Uint8Array<ArrayBuffer>[] = [];
@@ -68,14 +81,5 @@ export async function getBookBlob(book: Book, onProgress?: (fraction: number) =>
     received += value.length;
     if (total) onProgress?.(received / total);
   }
-  const blob = new Blob(parts, { type: "application/pdf" });
-  if ((await blob.slice(0, 5).text()) !== "%PDF-") throw new MissingPdfError("The downloaded file is not a valid PDF.");
-  try {
-    await db.files.put({ id: book.id, blob, name: `${book.title}.pdf` });
-    await db.books.update(book.id, { hasFile: true, fileSize: blob.size });
-  } catch (error) {
-    // Storage may be full. Reading still works from memory for this visit.
-    console.warn("The PDF could not be saved for offline use.", error);
-  }
-  return blob;
+  return new Blob(parts, { type: "application/pdf" });
 }

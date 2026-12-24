@@ -8,9 +8,11 @@ import { tr } from "@/lib/i18n";
 import { ConfirmHost } from "@/components/ui/confirm";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Logo } from "@/components/layout/logo";
+import { SyncProvider } from "@/components/sync/sync-provider";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { seedDatabase } from "@/services/seed";
+import { importTextbookQuestions } from "@/services/textbook-questions";
 import { useSettings } from "@/stores/settings";
 
 function useDocumentSettings() {
@@ -32,6 +34,7 @@ function Boot({ children }: { children: ReactNode }) {
   useEffect(() => {
     void Promise.resolve(useSettings.persist.rehydrate())
       .then(() => seedDatabase(db))
+      .then(() => importTextbookQuestions(db))
       .then(() => setState("ready"))
       .catch((error: unknown) => {
         console.error("StudyVerse could not open its database.", error);
@@ -63,7 +66,10 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider storageKey="studyverse-theme" attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <MotionConfig reducedMotion="user">
         <TooltipProvider delayDuration={250}>
-          <Boot>{children}</Boot>
+          <Boot>
+            <SyncProvider />
+            {children}
+          </Boot>
           <ConfirmHost />
           <Toaster
             position="bottom-right"

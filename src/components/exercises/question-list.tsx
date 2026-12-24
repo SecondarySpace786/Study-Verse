@@ -5,6 +5,7 @@ import { Eye, EyeOff, Play, Plus, Search, SquarePen } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { nameOf, tr } from "@/lib/i18n";
 import { PracticeDialog } from "@/components/exercises/practice-dialog";
+import { BulkActions } from "@/components/exercises/bulk-actions";
 import { answerOf, QuestionCard } from "@/components/exercises/question-card";
 import { openQuestionEditor } from "@/components/exercises/question-editor";
 import { EmptyState } from "@/components/shared/bits";
@@ -45,6 +46,8 @@ export function QuestionList({ scope = () => true, scopeKey, subjectId, chapterI
   const [reveal, setReveal] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [practice, setPractice] = useState<Question[]>();
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) => setPicked((set) => { const next = new Set(set); if (!next.delete(id)) next.add(id); return next; });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey stands for the scope function
   const inScope = useMemo(() => (all ?? []).filter(scope).sort((a, b) => a.createdAt - b.createdAt), [all, scopeKey]);
@@ -72,9 +75,10 @@ export function QuestionList({ scope = () => true, scopeKey, subjectId, chapterI
         <Button variant="outline" size="sm" onClick={add}><Plus /> {tr("Add question")}</Button>
         <Button size="sm" disabled={!visible.some((q) => !q.learned)} onClick={() => setPractice(shuffle(visible.filter((q) => !q.learned)))}><Play /> {tr("Practise")}</Button>
       </div>
+      <BulkActions visible={visible} picked={picked} onPick={(ids) => setPicked(new Set(ids))} />
       {visible.length ? (
         <div className="space-y-4">
-          {visible.slice(0, limit).map((q, i) => <QuestionCard key={`${q.id}-${reveal}`} question={q} number={i + 1} subject={subjects.get(q.subjectId)} reveal={reveal} showSubject={!subjectId && !chapterId} />)}
+          {visible.slice(0, limit).map((q, i) => <QuestionCard key={`${q.id}-${reveal}`} question={q} number={i + 1} subject={subjects.get(q.subjectId)} reveal={reveal} showSubject={!subjectId && !chapterId} selected={picked.has(q.id)} onSelect={() => toggle(q.id)} />)}
           {visible.length > limit && <Button variant="soft" className="w-full" onClick={() => setLimit(limit + PAGE)}>{tr("Show {0} more", Math.min(PAGE, visible.length - limit))}</Button>}
         </div>
       ) : <EmptyState icon={Search} title={tr("No questions match")} body={tr("Change the filters to see more.")} />}

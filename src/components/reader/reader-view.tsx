@@ -62,7 +62,8 @@ export function ReaderView() {
     return (
       <Center style={style}>
         <EmptyState icon={error === "missing" ? FileUp : FileWarning} title={error === "missing" ? tr("This book needs its PDF") : tr("This PDF could not be opened")} body={error === "missing" ? tr("Upload your copy once and it stays on this device for offline reading.") : tr("The file may be damaged. Replace it with another copy.")}>
-          <Button variant="sub" onClick={() => openBookEditor({ type: "replace", book })}><FileUp /> {error === "missing" ? tr("Upload PDF") : tr("Replace PDF")}</Button>
+          {error === "missing" && book.bundledUrl && <Button variant="sub" onClick={() => location.reload()}>{tr("Try again")}</Button>}
+          <Button variant={error === "missing" && book.bundledUrl ? "outline" : "sub"} onClick={() => openBookEditor({ type: "replace", book })}><FileUp /> {error === "missing" ? tr("Upload PDF") : tr("Replace PDF")}</Button>
           {book.sourceUrl && <Button variant="outline" asChild><a href={book.sourceUrl} target="_blank" rel="noopener noreferrer">{tr("Get it from {0}", book.sourceName)}</a></Button>}
           <Button variant="ghost" asChild><Link href="/library">{tr("Back to library")}</Link></Button>
         </EmptyState>

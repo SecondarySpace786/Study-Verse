@@ -79,7 +79,7 @@ export interface Chapter {
   deadline?: string;
 }
 
-export const QUESTION_TYPES = ["mcq", "short", "long", "blank", "truefalse", "additional"] as const;
+export const QUESTION_TYPES = ["mcq", "short", "long", "blank", "truefalse", "matching", "translation", "grammar", "additional"] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 export type QuestionOrigin = "textbook" | "practice" | "custom";
 export type Difficulty = "easy" | "medium" | "hard";
@@ -99,6 +99,13 @@ export interface Question {
   difficulty: Difficulty;
   topic: string;
   page?: number;
+  /** Printed exercise heading and question number, for textbook questions. */
+  section?: string;
+  number?: string;
+  /** Who produced the answer key. "ai" keys are unverified. */
+  keyFrom?: "book" | "ai";
+  difficult?: boolean;
+  note?: string;
   important: boolean;
   learned: boolean;
   revise: boolean;
@@ -288,4 +295,68 @@ export interface SurahInfo {
   id: number;
   intro: string;
   source: string;
+}
+
+export interface PaperSection {
+  id: ID;
+  title: string;
+  marksEach: number;
+  /** How many questions the student must attempt. */
+  attempt: number;
+  answerLines: number;
+  questions: Question[];
+}
+
+export interface PaperHeader {
+  institution: string;
+  logo: string;
+  title: string;
+  klass: string;
+  subject: string;
+  date: string;
+  minutes: number;
+  passingMarks: number;
+  code: string;
+  instructions: string;
+  footer: string;
+}
+
+export interface QuestionPaper {
+  id: ID;
+  name: string;
+  header: PaperHeader;
+  sections: PaperSection[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** A local change waiting to be sent to the cloud. */
+export interface OutboxEntry {
+  key: string;
+  table: string;
+  id: string;
+  updatedAt: number;
+}
+
+export interface MetaEntry {
+  id: string;
+  value: string | number;
+}
+
+/** Settings mirrored into the database so they synchronise with everything else. */
+export interface PrefsRow {
+  id: "settings";
+  values: Record<string, unknown>;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface Chat {
+  id: ID;
+  title: string;
+  messages: ChatMessage[];
+  updatedAt: number;
 }
