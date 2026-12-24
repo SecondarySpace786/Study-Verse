@@ -8,6 +8,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { signOut } from "@/components/auth/sign-out";
 import { Avatar } from "@/components/profile/avatar";
 import { PageHeader } from "@/components/shared/bits";
+import { SyncDetails } from "@/components/sync/sync-details";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "@/hooks/use-profile";
 import { tr } from "@/lib/i18n";
@@ -20,6 +21,10 @@ export function AccountView() {
       <PageHeader title={tr("Account & Sync")} subtitle={tr("Your library stays the same on every device you sign in to.")} />
       <div className="grid max-w-md gap-4">
         <Account />
+        <section className="card p-5">
+          <h2 className="mb-2 text-lg font-bold">{tr("Synchronisation")}</h2>
+          <SyncDetails />
+        </section>
         <Password />
       </div>
     </>
@@ -33,7 +38,7 @@ async function signOutOthers() {
 }
 
 function Account() {
-  const { email, problem } = useSync();
+  const email = useSync((s) => s.email);
   const { name, avatar } = useProfile();
   return (
     <section className="card space-y-3 p-5">
@@ -44,7 +49,6 @@ function Account() {
           <span className="block truncate text-sm text-ink-soft">{tr("Signed in as {0}", email)}</span>
         </span>
       </Link>
-      {problem && <p className="rounded-xl bg-bad/10 p-3 text-sm">{problem}</p>}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => void signOut()}>{tr("Sign out")}</Button>
         <Button variant="ghost" onClick={() => void signOutOthers()}>{tr("Sign out other devices")}</Button>

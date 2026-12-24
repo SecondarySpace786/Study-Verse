@@ -1,11 +1,10 @@
 import { create } from "zustand";
-import type { SyncState } from "@/lib/sync/types";
+import { IDLE_REPORT, type SyncReport } from "@/lib/sync/types";
 
-interface SyncStore {
-  state: SyncState;
+interface SyncStore extends SyncReport {
   email: string | null;
-  problem: string;
-  set: (changes: Partial<Pick<SyncStore, "state" | "email" | "problem">>) => void;
+  set: (changes: Partial<SyncReport & { email: string | null }>) => void;
+  reset: () => void;
 }
 
-export const useSync = create<SyncStore>()((set) => ({ state: "off", email: null, problem: "", set: (changes) => set(changes) }));
+export const useSync = create<SyncStore>()((set) => ({ ...IDLE_REPORT, email: null, set: (changes) => set(changes), reset: () => set(IDLE_REPORT) }));

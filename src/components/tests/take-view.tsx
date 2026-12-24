@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { tr } from "@/lib/i18n";
 import { answerOf, OptionList, TYPE_LABELS } from "@/components/exercises/question-card";
 import { EmptyState, PageSkeleton, subjectStyle, Text } from "@/components/shared/bits";
+import { RefreshButton } from "@/components/sync/refresh-button";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
@@ -113,6 +114,7 @@ function Runner({ initial }: { initial: TestResult }) {
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
           <Button variant="ghost" size="icon" aria-label={tr("Leave and resume later")} title={tr("Leave and resume later")} asChild><Link href="/quizzes"><X /></Link></Button>
           <Text className="min-w-0 flex-1 truncate font-bold">{config.title}</Text>
+          <RefreshButton />
           <span role="timer" aria-label={limit ? tr("Time left") : tr("Time taken")} className={cn("flex items-center gap-2 rounded-xl bg-muted px-3 py-2 font-bold tabular-nums", limit > 0 && left <= 60 && "bg-bad/15 text-bad")}><Clock3 className="size-4" />{formatClock(left)}</span>
           <Button variant="outline" size="icon" className="lg:hidden" aria-label={tr("Question list")} onClick={() => setMap(true)}><Grid3x3 /></Button>
           <Button onClick={() => void submit()}><Send /> <span className="max-sm:hidden">{tr("Submit")}</span></Button>

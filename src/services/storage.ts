@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { changeLocally } from "@/lib/sync/local";
 import { useAuth } from "@/stores/auth";
 
 export async function listFiles(): Promise<{ id: string; title: string; size: number; bundled: boolean }[]> {
@@ -12,10 +13,8 @@ export async function listFiles(): Promise<{ id: string; title: string; size: nu
 }
 
 export async function removeLocalPdf(id: string): Promise<void> {
-  await db.transaction("rw", db.files, db.books, async () => {
-    await db.files.delete(id);
-    await db.books.update(id, { hasFile: false });
-  });
+  // Only this device: the cloud copy and other devices keep the PDF.
+  await changeLocally(db, [db.files], () => db.files.delete(id));
 }
 
 /** Clears this account's copy on this device. What is already in the cloud comes back on the next start. */

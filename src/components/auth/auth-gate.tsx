@@ -45,7 +45,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       {status === "blocked" ? (
         <Notice title={tr("Your browser is blocking storage")} body={tr("StudyVerse keeps books and notes on this device. Leave private browsing, free some disk space, then try again.")} />
       ) : !settled || redirect ? (
-        <Loading label={status === "restoring" ? tr("Restoring your library") : status === "leaving" ? tr("Signing out") : tr("Opening StudyVerse")} />
+        <Loading label={status === "leaving" ? tr("Signing out") : tr("Opening StudyVerse")} />
       ) : (
         <Fragment key={language}>{children}</Fragment>
       )}

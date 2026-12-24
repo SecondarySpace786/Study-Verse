@@ -1,8 +1,8 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import { db } from "@/lib/db";
 import { firstValidPdf, type PdfSource } from "@/services/pdf-source";
-import { authHeaders, downloadTextbook } from "@/services/supabase";
-import { changeLocally } from "@/services/sync/engine";
+import { changeLocally } from "@/lib/sync/local";
+import { authHeaders, downloadOwnPdf, downloadTextbook } from "@/services/supabase";
 import type { Book } from "@/types";
 
 const ASSETS = "/vendor/pdfjs/";
@@ -73,7 +73,9 @@ export async function openBook(book: Book, onProgress?: (fraction: number) => vo
   };
   const url = book.bundledUrl;
   const sources = [saved];
-  if (url && !(uploaded && (await db.files.get(book.id)))) {
+  // A PDF added on another device is downloaded the first time it is opened here.
+  if (uploaded || !url) sources.push({ name: "your cloud copy", load: () => downloadOwnPdf(book.id) });
+  if (url && !uploaded) {
     sources.push(
       { name: "cloud storage", load: () => downloadTextbook(url.split("/").pop()!) },
       { name: "bundled file", load: () => fetchBundled(url, onProgress) },
@@ -82,7 +84,7 @@ export async function openBook(book: Book, onProgress?: (fraction: number) => vo
 
   const found = await firstValidPdf(sources, checkedDocument, log);
   if (!found) {
-    if (uploaded && sources.length === 1) throw new Error("The PDF you uploaded could not be opened.");
+    if (uploaded) throw new Error(`The PDF you uploaded could not be opened. If you added it on another device, let that device finish uploading. ${attempts.join("; ")}`);
     // The reasons travel with the error because the dev server's log shows errors but not info messages.
     throw new MissingPdfError(url ? `No valid PDF was found for ${book.id}. ${attempts.join("; ")}` : "This book has no PDF yet.");
   }
@@ -104,7 +106,8 @@ async function checkedDocument(blob: Blob): Promise<PDFDocumentProxy> {
 
 async function keepOffline(book: Book, blob: Blob): Promise<void> {
   try {
-    await db.files.put({ id: book.id, blob, name: `${book.title}.pdf` });
+    // A downloaded copy is already in the cloud, so it must not be queued for upload.
+    await changeLocally(db, [db.files], () => db.files.put({ id: book.id, blob, name: `${book.title}.pdf` }));
     await db.books.update(book.id, { hasFile: true, fileSize: blob.size });
   } catch (error) {
     // Storage may be full. Reading still works from memory for this visit.

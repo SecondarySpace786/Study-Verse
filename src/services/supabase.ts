@@ -30,3 +30,13 @@ export async function downloadTextbook(file: string): Promise<Blob | null> {
   if (error) throw new Error(error.message);
   return data;
 }
+
+/** The student's own uploaded PDF, or null without a signed-in cloud account. */
+export async function downloadOwnPdf(bookId: string): Promise<Blob | null> {
+  if (!cloudEnabled) return null;
+  const { data: auth } = await supabase().auth.getSession();
+  if (!auth.session) return null;
+  const { data, error } = await supabase().storage.from("user-files").download(`${auth.session.user.id}/files/${encodeURIComponent(bookId)}/blob`);
+  if (error) throw new Error(error.message);
+  return data;
+}

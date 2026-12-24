@@ -9,8 +9,6 @@ import { useAuth } from "@/stores/auth";
 import { useSync } from "@/stores/sync";
 
 const ACCOUNT = "studyverse-account";
-/** How long a new device waits for the account's progress before opening anyway. */
-const RESTORE_TIMEOUT = 25_000;
 
 const storedTokenKeys = () => Object.keys(localStorage).filter((key) => /^sb-.*-auth-token/.test(key));
 
@@ -30,10 +28,8 @@ async function open(userId: string, email: string): Promise<void> {
     await importTextbookQuestions(database);
     useSync.getState().set({ email });
     localStorage.setItem(ACCOUNT, JSON.stringify({ userId, email }));
-    const firstTime = !(await database.meta.get("syncOwner"));
-    if (firstTime) set({ status: "restoring" });
-    const synced = startSync(userId);
-    if (firstTime) await Promise.race([synced, new Promise((resolve) => setTimeout(resolve, RESTORE_TIMEOUT))]);
+    // The library opens from this device at once. The cloud catches up behind it.
+    void startSync(userId);
     set({ status: "in" });
   } catch (error) {
     console.error("StudyVerse could not open its database.", error);

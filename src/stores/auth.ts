@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 /** `checking` and `leaving` hide every page. */
-export type AuthStatus = "checking" | "restoring" | "out" | "in" | "leaving" | "blocked";
+export type AuthStatus = "checking" | "out" | "in" | "leaving" | "blocked";
 
 interface AuthStore {
   status: AuthStatus;

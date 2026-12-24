@@ -10,6 +10,7 @@ import { BackgroundJobs } from "@/components/layout/background-jobs";
 import { FocusPill } from "@/components/layout/focus-pill";
 import { MobileSidebar, Sidebar } from "@/components/layout/sidebar";
 import { MobileTabs, Topbar } from "@/components/layout/topbar";
+import { RestoringNotice } from "@/components/sync/restoring-notice";
 
 const CommandPalette = dynamic(() => import("@/components/layout/command-palette").then((m) => m.CommandPalette), { ssr: false });
 const Tutor = dynamic(() => import("@/components/tutor/tutor").then((m) => m.Tutor), { ssr: false });
@@ -44,6 +45,7 @@ export function Shell({ children }: { children: ReactNode }) {
           transition={{ duration: 0.2 }}
           className="mx-auto w-full max-w-[96rem] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-14 lg:pt-8"
         >
+          <RestoringNotice />
           {children}
         </motion.main>
       </div>

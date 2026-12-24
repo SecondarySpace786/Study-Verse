@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ProfileMenu } from "@/components/profile/profile-menu";
+import { RefreshButton } from "@/components/sync/refresh-button";
 import { SyncStatus } from "@/components/sync/sync-status";
 import { tr } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export function Topbar() {
         </button>
         <div className="ms-auto flex items-center gap-1">
           <SyncStatus />
+          <RefreshButton />
           <span role="status" className={cn("hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold md:inline-flex", online ? "text-good" : "bg-gold/20 text-warn")}>
             {online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />} {tr(online ? "Online" : "Offline")}
           </span>

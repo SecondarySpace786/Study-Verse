@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { RemoteStore, SyncRecord } from "@/lib/sync/types";
+import { CHUNK, resumableUpload } from "@/lib/sync/resumable";
+import type { Progress, RecordPage, RemoteStore, SyncRecord } from "@/lib/sync/types";
 
 const PAGE = 500;
-/** Commits can land slightly out of sequence order, so each pull re-reads a short tail. */
-const OVERLAP = 50;
 const BUCKET = "user-files";
+const REQUEST_MS = 30_000;
+const TRANSFER_MS = 5 * 60_000;
 
 interface RecordRow {
   tbl: string;
@@ -15,32 +16,53 @@ interface RecordRow {
   seq: number;
 }
 
+/** A request that never answers must not leave the app synchronising for ever. */
+export function withTimeout<T>(work: PromiseLike<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("The request timed out.")), ms)));
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
 export class SupabaseRemote implements RemoteStore {
   constructor(
     private readonly client: SupabaseClient,
     private readonly userId: string,
+    private readonly url: string,
+    private readonly key: string,
   ) {}
 
   async push(records: SyncRecord[]): Promise<void> {
     if (!records.length) return;
-    // Another tab may have signed in as someone else while this upload was being prepared.
-    const { data: auth } = await this.client.auth.getSession();
-    if (auth.session?.user.id !== this.userId) throw new Error("The signed-in account changed.");
+    await this.token();
     const rows = records.map((r) => ({ user_id: this.userId, tbl: r.table, id: r.id, data: r.data, updated_at: r.updatedAt, deleted: r.deleted }));
-    const { error } = await this.client.rpc("push_records", { rows });
+    const { error } = await this.client.rpc("push_records", { rows }).abortSignal(AbortSignal.timeout(REQUEST_MS));
     if (error) throw error;
   }
 
-  async pull(cursor: number) {
-    const records: SyncRecord[] = [];
-    let after = Math.max(0, cursor - OVERLAP);
+  async pull(cursor: number): Promise<RecordPage> {
+    const { data, error } = await this.client
+      .from("records")
+      .select("tbl,id,data,updated_at,deleted,seq")
+      .eq("user_id", this.userId)
+      .gt("seq", cursor)
+      .order("seq")
+      .limit(PAGE)
+      .abortSignal(AbortSignal.timeout(REQUEST_MS));
+    if (error) throw error;
+    const rows = data as RecordRow[];
+    const records = rows.map((r) => ({ table: r.tbl, id: r.id, data: r.data, updatedAt: r.updated_at, deleted: r.deleted }));
+    return { records, cursor: rows.at(-1)?.seq ?? cursor, more: rows.length === PAGE };
+  }
+
+  async keys() {
+    const keys = new Set<string>();
+    let after = 0;
     for (;;) {
-      const { data, error } = await this.client.from("records").select("tbl,id,data,updated_at,deleted,seq").eq("user_id", this.userId).gt("seq", after).order("seq").limit(PAGE);
+      const { data, error } = await this.client.from("records").select("tbl,id,seq").eq("user_id", this.userId).gt("seq", after).order("seq").limit(1000).abortSignal(AbortSignal.timeout(REQUEST_MS));
       if (error) throw error;
-      const rows = data as RecordRow[];
-      records.push(...rows.map((r) => ({ table: r.tbl, id: r.id, data: r.data, updatedAt: r.updated_at, deleted: r.deleted })));
-      after = rows.at(-1)?.seq ?? after;
-      if (rows.length < PAGE) return { records, cursor: Math.max(cursor, after) };
+      for (const row of data) keys.add(`${row.tbl}:${row.id}`);
+      if (!data.length) return keys;
+      after = data[data.length - 1].seq;
     }
   }
 
@@ -48,21 +70,42 @@ export class SupabaseRemote implements RemoteStore {
     const channel = this.client
       .channel(`records:${this.userId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "records", filter: `user_id=eq.${this.userId}` }, onChange)
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") onConnection(true);
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") onConnection(false);
-      });
+      .subscribe((status) => onConnection(status === "SUBSCRIBED"));
     return () => void this.client.removeChannel(channel);
   }
 
-  async upload(path: string, blob: Blob) {
-    const { error } = await this.client.storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: blob.type || "application/octet-stream" });
+  async upload(path: string, blob: Blob, onProgress?: Progress) {
+    await this.token();
+    if (blob.size > CHUNK) {
+      return resumableUpload({
+        endpoint: `${this.url}/storage/v1/upload/resumable`,
+        headers: async () => ({ authorization: `Bearer ${await this.token()}`, apikey: this.key }),
+        bucket: BUCKET,
+        path,
+        blob,
+        memory: localStorage,
+        onProgress,
+      });
+    }
+    const sent = this.client.storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: blob.type || "application/octet-stream" });
+    const { error } = await withTimeout(sent, TRANSFER_MS);
     if (error) throw error;
   }
 
   async download(path: string) {
-    const { data, error } = await this.client.storage.from(BUCKET).download(path);
+    const { data, error } = await withTimeout(this.client.storage.from(BUCKET).download(path), TRANSFER_MS);
     if (error) throw error;
     return data;
+  }
+
+  async exists(path: string) {
+    return (await withTimeout(this.client.storage.from(BUCKET).exists(path), REQUEST_MS)).data;
+  }
+
+  /** Also guards against another tab having signed in as someone else during a long upload. */
+  private async token(): Promise<string> {
+    const { data } = await this.client.auth.getSession();
+    if (data.session?.user.id !== this.userId) throw new Error("Your session has ended or the account changed. Sign in again.");
+    return data.session.access_token;
   }
 }

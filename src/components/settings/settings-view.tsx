@@ -110,7 +110,7 @@ function Storage() {
     return { used: estimate.usage ?? 0, quota: estimate.quota ?? 0 };
   }, [files?.length]);
   const remove = async (file: NonNullable<typeof files>[number]) => {
-    const ok = await confirm({ title: tr("Remove the PDF of {0}?", file.title), body: file.bundled ? tr("Your notes, highlights and progress stay. The book downloads again when you open it.") : tr("Your notes, highlights and progress stay, but you will need to upload this PDF again to read it."), action: tr("Remove PDF"), danger: true });
+    const ok = await confirm({ title: tr("Remove the PDF of {0}?", file.title), body: file.bundled ? tr("Your notes, highlights and progress stay. The book downloads again when you open it.") : tr("Your notes, highlights and progress stay. The PDF downloads again from your account when you open it. If it never finished uploading, you will need to add it again."), action: tr("Remove PDF"), danger: true });
     if (!ok) return;
     await removeLocalPdf(file.id);
     toast.success(tr("PDF removed from this device"));

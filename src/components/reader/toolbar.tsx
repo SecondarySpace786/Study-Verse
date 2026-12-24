@@ -2,12 +2,14 @@
 
 import {
   ArrowLeft, Bookmark, BookOpen, ChevronLeft, ChevronRight, Columns2, Download, Eraser, Expand, Eye, File, Flag, GalleryVertical, Highlighter, ListPlus, Maximize, Minus, Moon, MoreVertical,
-  MousePointer2, NotebookPen, PanelLeft, PenLine, Plus, Printer, Redo2, RotateCw, Scan, StickyNote, Sun, Underline, Undo2, Brush, type LucideIcon,
+  MousePointer2, NotebookPen, PanelLeft, PenLine, Plus, Printer, Redo2, RefreshCw, RotateCw, Scan, StickyNote, Sun, Underline, Undo2, Brush, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { nameOf, tr } from "@/lib/i18n";
 import { HIGHLIGHTS, PENS, type Tool } from "@/components/reader/geometry";
+import { RefreshButton } from "@/components/sync/refresh-button";
+import { useRefresh } from "@/components/sync/use-refresh";
 import { Text } from "@/components/shared/bits";
 import { Input } from "@/components/ui/fields";
 import { Menu } from "@/components/ui/menu";
@@ -88,6 +90,7 @@ export function TopToolbar(props: ToolbarProps) {
   const { book, chapter, current, total, step, goTo, layout, setLayout, theme, setTheme, zoomPercent, zoomBy, setZoom } = props;
   const layouts: [Settings["readerLayout"], string, LucideIcon][] = [["scroll", "Continuous scrolling", GalleryVertical], ["single", "Single page", File], ["double", "Two pages", Columns2]];
   const themes: [Settings["readerTheme"], string, LucideIcon][] = [["normal", "Normal page", Sun], ["comfort", "Eye comfort", Eye], ["night", "Night reading", Moon]];
+  const refresh = useRefresh();
   return (
     <header className="z-30 border-b bg-surface">
       <div className="flex h-14 items-center gap-1 px-2 sm:px-3">
@@ -115,11 +118,13 @@ export function TopToolbar(props: ToolbarProps) {
           {themes.map(([id, label, icon]) => <IconButton key={id} icon={icon} label={tr(label)} active={theme === id} onClick={() => setTheme(id)} />)}
         </div>
         <span className="mx-1 h-6 w-px bg-line max-sm:hidden" />
+        <RefreshButton className="max-sm:hidden" />
         <IconButton icon={Bookmark} label={props.bookmarked ? tr("Remove bookmark") : tr("Add bookmark")} active={props.bookmarked} onClick={props.toggleBookmark} />
         <IconButton icon={NotebookPen} label={tr("Write a note")} onClick={props.addNote} className="max-sm:hidden" />
         <Menu
           trigger={<button type="button" aria-label={tr("More reading options")} className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-soft hover:bg-muted"><MoreVertical className="size-4.5" /></button>}
           actions={[
+            { label: tr("Refresh & Sync"), icon: RefreshCw, onSelect: () => void refresh.run() },
             { label: tr("Write a note"), icon: NotebookPen, onSelect: props.addNote },
             { label: tr("Capture questions"), icon: ListPlus, onSelect: props.captureQuestions },
             { label: tr("Zoom in"), icon: Plus, onSelect: () => zoomBy(1.25), separated: true },
