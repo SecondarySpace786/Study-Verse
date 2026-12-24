@@ -6,13 +6,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { dateLocale, tr } from "@/lib/i18n";
+import { dateLocale, nameOf, tr } from "@/lib/i18n";
 import { answerOf, OptionList } from "@/components/exercises/question-card";
 import { EmptyState, PageSkeleton, subjectStyle, Text } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/fields";
 import { ProgressBar, Ring } from "@/components/ui/progress";
-import { useChapterMap, useSubjectMap } from "@/hooks/use-data";
+import { useChapterMap, useDisplayLabel, useSubjectMap } from "@/hooks/use-data";
 import { formatClock } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { isAnswered, isChoice, scoreOf, summarize } from "@/lib/tests";
@@ -30,10 +30,10 @@ export function ResultView() {
   return <Result test={test} />;
 }
 
-function topicScores(test: TestResult, nameOf: (chapterId: string | undefined, subjectId: string) => string) {
+function topicScores(test: TestResult, topicName: (chapterId: string | undefined, subjectId: string) => string) {
   const groups = new Map<string, { sum: number; count: number }>();
   test.questions.forEach((q, i) => {
-    const name = q.topic || nameOf(q.chapterId, q.subjectId);
+    const name = q.topic || topicName(q.chapterId, q.subjectId);
     const group = groups.get(name) ?? { sum: 0, count: 0 };
     groups.set(name, { sum: group.sum + (scoreOf(q, test.answers[i]) ?? 0), count: group.count + 1 });
   });
@@ -41,12 +41,13 @@ function topicScores(test: TestResult, nameOf: (chapterId: string | undefined, s
 }
 
 function Result({ test }: { test: TestResult }) {
+  const label = useDisplayLabel();
   const router = useRouter();
   const subjects = useSubjectMap();
   const chapters = useChapterMap();
   const [filter, setFilter] = useState<Filter>("all");
   const s = summarize(test);
-  const topics = topicScores(test, (c, subject) => chapters.get(c ?? "")?.title ?? subjects.get(subject)?.name ?? "Other");
+  const topics = topicScores(test, (c, subject) => chapters.get(c ?? "")?.title ?? (subjects.has(subject) ? nameOf(subjects.get(subject)!) : "Other"));
   const retake = async () => {
     const next = await startTest(test.config);
     if (next) router.push(`/quizzes/take?id=${next.id}`);
@@ -61,7 +62,7 @@ function Result({ test }: { test: TestResult }) {
       <section className="card flex flex-col gap-8 p-6 sm:flex-row sm:items-center sm:p-8">
         <Ring value={s.percent} label={tr("Score")} size={168} stroke={15} className={cn("mx-auto sm:mx-0", s.percent >= 60 ? "text-good" : s.percent >= 40 ? "text-gold" : "text-bad")}><span className="font-display text-4xl font-extrabold tabular-nums">{s.percent}%</span></Ring>
         <div className="min-w-0 flex-1">
-          <Text as="h1" className="text-2xl font-extrabold sm:text-3xl">{test.config.title}</Text>
+          <Text as="h1" className="text-2xl font-extrabold sm:text-3xl">{label(test.config.title)}</Text>
           <p className="mt-1 text-ink-soft">{tr("{0} of {1} marks in {2}, {3}", s.obtained, s.total, formatClock(test.seconds), new Date(test.startedAt).toLocaleDateString(dateLocale(), { dateStyle: "long" }))}</p>
           <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">{[["Correct", s.correct], ["Partly correct", s.partial], ["Incorrect", s.incorrect], ["Not answered", s.unanswered], ["To mark", s.pending]].filter(([k, v]) => v || k === "Correct" || k === "Incorrect").map(([k, v]) => <div key={k}><dt className="text-sm text-ink-soft">{tr(String(k))}</dt><dd className="font-display text-2xl font-bold tabular-nums">{v}</dd></div>)}</dl>
           <div className="mt-5 flex flex-wrap gap-2"><Button onClick={() => void retake()}><RotateCcw /> {tr("Take again")}</Button>{s.incorrect > 0 && <Button variant="soft" asChild><Link href="/quizzes?new=1&source=incorrect">{tr("Practise my mistakes")}</Link></Button>}</div>

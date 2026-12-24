@@ -1,5 +1,6 @@
 "use client";
 
+import { displayLabel } from "@/lib/i18n";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { db } from "@/lib/db";
@@ -37,6 +38,12 @@ export function useStudyData(): StudyData | undefined {
     ]);
     return { subjects, books, chapters: chapters.sort((a, b) => a.order - b.order), sessions, tests };
   }, []);
+}
+
+/** Shows a saved label with its subject name in the interface language. */
+export function useDisplayLabel(): (label: string) => string {
+  const subjects = useSubjects();
+  return (label) => displayLabel(label, subjects ?? []);
 }
 
 export function useSubjectMap(): Map<string, Subject> {

@@ -1,6 +1,7 @@
 import { toMinutes } from "@/lib/planner";
 import { addDays, dayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { displayLabel } from "@/lib/i18n";
 import type { Settings } from "@/stores/settings";
 
 export async function askNotificationPermission(): Promise<boolean> {
@@ -37,12 +38,13 @@ export async function checkReminders(settings: Settings): Promise<void> {
   const now = new Date();
   const today = dayKey(now);
   const minute = now.getHours() * 60 + now.getMinutes();
+  const subjects = await db.subjects.toArray();
 
   if (settings.remindStudy) {
     const tasks = await db.tasks.where({ day: today }).filter((t) => !t.done).toArray();
     for (const task of tasks) {
       const wait = toMinutes(task.start) - minute;
-      if (wait <= 5 && wait > -5 && firstTime(task.id, today)) await notify("Time to study", `${task.start}  ${task.title}`, "/planner");
+      if (wait <= 5 && wait > -5 && firstTime(task.id, today)) await notify("Time to study", `${task.start}  ${displayLabel(task.title, subjects)}`, "/planner");
     }
   }
   if (settings.remindRevision) {
@@ -51,6 +53,6 @@ export async function checkReminders(settings: Settings): Promise<void> {
   }
   if (settings.remindExams) {
     const exams = await db.exams.where("day").between(today, addDays(today, 3), true, true).toArray();
-    for (const exam of exams) if (firstTime(exam.id, today)) await notify("Exam coming up", `${exam.title}: ${exam.day === today ? "today" : exam.day}`, "/planner");
+    for (const exam of exams) if (firstTime(exam.id, today)) await notify("Exam coming up", `${displayLabel(exam.title, subjects)}: ${exam.day === today ? "today" : exam.day}`, "/planner");
   }
 }

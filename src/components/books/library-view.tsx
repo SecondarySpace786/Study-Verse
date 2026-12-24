@@ -5,13 +5,14 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { CSS } from "@dnd-kit/utilities";
 import { LayoutGrid, Library, List, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { tr } from "@/lib/i18n";
+import { nameOf, tr } from "@/lib/i18n";
 import { BookCard } from "@/components/books/book-card";
 import { BookEditor } from "@/components/books/book-editor";
 import { openBookEditor } from "@/components/books/use-book-actions";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { Chip, Input, Segmented, Select } from "@/components/ui/fields";
+import { titlesOf } from "@/lib/titles";
 import { useBooks, useChapters, useSubjectMap } from "@/hooks/use-data";
 import { bookReading } from "@/lib/stats";
 import { matches } from "@/lib/text";
@@ -53,11 +54,11 @@ export function LibraryView() {
     const [kind, value] = filter.split(":");
     const allowed = kind === "all" || (kind === "favorite" && book.favorite) || (kind === "bookmarked" && book.bookmarked) || (kind === "subject" && book.subjectId === value) || (kind === "category" && book.category === value);
     const subject = subjects.get(book.subjectId);
-    return allowed && matches(query, book.title, book.titleUr, book.author, subject?.name, subject?.nameUr, ...(byBook[book.id] ?? []).map((c) => c.title));
+    return allowed && matches(query, ...titlesOf(book), book.author, ...(subject ? titlesOf(subject) : []), ...(byBook[book.id] ?? []).map((c) => c.title));
   });
   const sorters: Record<Sort, (a: Book, b: Book) => number> = {
     custom: (a, b) => a.order - b.order,
-    title: (a, b) => a.title.localeCompare(b.title),
+    title: (a, b) => nameOf(a).localeCompare(nameOf(b)),
     recent: (a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0),
     progress: (a, b) => bookReading(b) - bookReading(a),
   };
@@ -95,7 +96,7 @@ export function LibraryView() {
           <Chip active={filter === "all"} onClick={() => setFilter("all")}>{tr("All")}</Chip>
           <Chip active={filter === "favorite"} onClick={() => setFilter("favorite")}>{tr("Favourites")}</Chip>
           <Chip active={filter === "bookmarked"} onClick={() => setFilter("bookmarked")}>{tr("Bookmarked")}</Chip>
-          {usedSubjects.map((s) => <Chip key={s.id} active={filter === `subject:${s.id}`} onClick={() => setFilter(`subject:${s.id}`)}><span className="size-2 rounded-full" style={{ background: s.color }} />{s.name}</Chip>)}
+          {usedSubjects.map((s) => <Chip key={s.id} active={filter === `subject:${s.id}`} onClick={() => setFilter(`subject:${s.id}`)}><span className="size-2 rounded-full" style={{ background: s.color }} />{nameOf(s)}</Chip>)}
           {categories.map((c) => <Chip key={c} active={filter === `category:${c}`} onClick={() => setFilter(`category:${c}`)}>{c}</Chip>)}
         </div>
       </div>

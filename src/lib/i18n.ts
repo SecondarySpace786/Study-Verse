@@ -1,4 +1,5 @@
 import { UR } from "@/data/ur";
+import { titleIn, titlesOf, type Titled } from "@/lib/titles";
 import { useSettings } from "@/stores/settings";
 
 type Value = string | number | boolean | null | undefined;
@@ -24,20 +25,20 @@ export function tr(text: string, ...values: Value[]): string {
   return values.length ? fill(template, values, !urdu) : template;
 }
 
-type Named = { name: string; nameUr?: string } | { title: string; titleUr?: string };
+/** The title of a subject or book in the interface language. */
+export const nameOf = (item: Titled): string => titleIn(item, useSettings.getState().language);
 
-const names = (item: Named) => ("name" in item ? [item.name, item.nameUr] : [item.title, item.titleUr]);
+const AUTO_TEST = "{0} test";
 
-/** The name of a subject or book in the interface language. */
-export function nameOf(item: Named): string {
-  const [en, ur] = names(item);
-  return (useSettings.getState().language === "ur" && ur) || en || "";
-}
-
-/** The name in the other language, for the second line under `nameOf`. */
-export function otherNameOf(item: Named): string {
-  const [en, ur] = names(item);
-  return (useSettings.getState().language === "ur" ? ur && en : ur) || "";
+/** Saved labels, such as a session or test name, keep following the language when they are built from a title. */
+export function displayLabel(label: string, items: Iterable<Titled>): string {
+  for (const item of items) {
+    for (const title of titlesOf(item)) {
+      if (label === title) return nameOf(item);
+      if (label === fill(AUTO_TEST, [title], false) || label === fill(UR[AUTO_TEST], [title], false)) return tr(AUTO_TEST, nameOf(item));
+    }
+  }
+  return label;
 }
 
 /** Urdu dates keep Western digits so they match the page numbers printed in the books. */

@@ -4,7 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Expand, Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { tr } from "@/lib/i18n";
+import { nameOf, tr } from "@/lib/i18n";
 import { PageHeader, SubjectBadge, subjectStyle, Text } from "@/components/shared/bits";
 import { TargetPicker } from "@/components/shared/target-picker";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,7 @@ export function FocusView() {
             </svg>
             <div className="relative text-center"><p role="timer" aria-label={tr("Time left")} className="font-display text-7xl font-extrabold tabular-nums tracking-tight sm:text-8xl">{formatClock(focus.remaining)}</p><p className="mt-2 text-rail-ink">{isFocus ? tr("Round {0} of 4", (focus.rounds % 4) + 1) : tr("Rest your eyes")}</p></div>
           </div>
-          <div className="mt-4 min-h-12 max-w-full text-center">{isFocus && (chapter || subject) && <Text className="block truncate text-lg font-semibold">{chapter?.title ?? subject!.name}</Text>}</div>
+          <div className="mt-4 min-h-12 max-w-full text-center">{isFocus && (chapter || subject) && <Text className="block truncate text-lg font-semibold">{chapter?.title ?? nameOf(subject!)}</Text>}</div>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
             <Button variant="ghost" size="icon" className="text-rail-ink hover:bg-white/10 hover:text-white" aria-label={tr("Reset timer")} onClick={focus.reset}><RotateCcw /></Button>
             <Button size="lg" className="min-w-40 bg-gold text-[#191b38]" onClick={focus.running ? focus.pause : focus.start}>{focus.running ? <Pause /> : <Play />} {focus.running ? tr("Pause") : started ? tr("Resume") : tr("Start")}</Button>
@@ -67,7 +67,7 @@ export function FocusView() {
           <section className="card p-5"><h2 className="text-lg font-bold">{tr("Today")}</h2><dl className="mt-2 flex gap-8"><div><dt className="text-sm text-ink-soft">{tr("Focused")}</dt><dd className="font-display text-2xl font-bold">{formatDuration(today.reduce((sum, s) => sum + s.seconds, 0))}</dd></div><div><dt className="text-sm text-ink-soft">{tr("Finished sessions")}</dt><dd className="font-display text-2xl font-bold">{today.filter((s) => s.completed).length}</dd></div></dl></section>
         </aside>
       </div>
-      <section className="mt-6"><h2 className="mb-3 text-xl font-bold">{tr("Session history")}</h2>{sessions.length ? <ul className="card divide-y">{sessions.slice(0, 12).map((s) => <li key={s.id} style={subjectStyle(subjects.get(s.subjectId ?? "")?.color)} className="flex items-center gap-4 px-4 py-3"><SubjectBadge subject={subjects.get(s.subjectId ?? "")} /><Text className="min-w-0 flex-1 truncate font-semibold">{chapters.get(s.chapterId ?? "")?.title ?? subjects.get(s.subjectId ?? "")?.name ?? tr("No subject")}</Text><span className="text-sm text-ink-soft">{formatDay(s.day)}</span><span className="w-16 text-end font-bold tabular-nums">{formatDuration(s.seconds)}</span></li>)}</ul> : <p className="card p-5 text-ink-soft">{tr("Finished sessions are listed here.")}</p>}</section>
+      <section className="mt-6"><h2 className="mb-3 text-xl font-bold">{tr("Session history")}</h2>{sessions.length ? <ul className="card divide-y">{sessions.slice(0, 12).map((s) => <li key={s.id} style={subjectStyle(subjects.get(s.subjectId ?? "")?.color)} className="flex items-center gap-4 px-4 py-3"><SubjectBadge subject={subjects.get(s.subjectId ?? "")} /><Text className="min-w-0 flex-1 truncate font-semibold">{chapters.get(s.chapterId ?? "")?.title ?? (subjects.has(s.subjectId ?? "") ? nameOf(subjects.get(s.subjectId!)!) : tr("No subject"))}</Text><span className="text-sm text-ink-soft">{formatDay(s.day)}</span><span className="w-16 text-end font-bold tabular-nums">{formatDuration(s.seconds)}</span></li>)}</ul> : <p className="card p-5 text-ink-soft">{tr("Finished sessions are listed here.")}</p>}</section>
       {focus.summary && <Dialog open onOpenChange={(open) => !open && focus.closeSummary()} title={tr("Session complete")} footer={<><Button variant="soft" onClick={focus.closeSummary}>{tr("Close")}</Button><Button onClick={() => { focus.closeSummary(); focus.start(); }}><Play /> {isFocus ? tr("Next session") : tr("Start break")}</Button></>}><div className="py-4 text-center"><p className="font-display text-6xl font-extrabold tabular-nums">{formatDuration(focus.summary.seconds)}</p><p className="mt-2 text-ink-soft">{tr("of focused study{0}. You have done {1} today.", subjects.get(focus.summary.subjectId ?? "") && tr(" in {0}", subjects.get(focus.summary.subjectId ?? "")!.name), formatDuration(today.reduce((sum, s) => sum + s.seconds, 0)))}</p></div></Dialog>}
     </>
   );

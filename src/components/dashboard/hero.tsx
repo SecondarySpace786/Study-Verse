@@ -26,6 +26,20 @@ function useNow(): Date {
   return now;
 }
 
+/** Reads from bottom to top. Longer titles get smaller type and wrap, so they stay inside the spine. */
+function SpineTitle({ title }: { title: string }) {
+  const urdu = hasUrdu(title);
+  const long = title.length > (urdu ? 15 : 18);
+  const type = urdu
+    ? cn("font-urdu font-bold leading-[1.8]", long ? "text-base sm:text-lg" : "text-lg sm:text-xl", title.length <= 24 && "max-h-none whitespace-nowrap")
+    : cn("font-extrabold leading-[1.15]", long ? "text-xs sm:text-sm" : "text-sm sm:text-lg");
+  return (
+    <span lang={urdu ? "ur" : "en"} dir={urdu ? "rtl" : "ltr"} className={cn("relative max-h-[calc(100%-1.75rem)] rotate-180 text-balance text-center text-white [writing-mode:vertical-rl]", type)}>
+      {title}
+    </span>
+  );
+}
+
 /** Each spine is a real book: its height follows the page count and its fill follows the pages read. */
 function Shelf({ books, subjects }: { books: Book[]; subjects: Map<string, Subject> }) {
   const most = Math.max(1, ...books.map((b) => b.totalPages));
@@ -47,7 +61,7 @@ function Shelf({ books, subjects }: { books: Book[]; subjects: Map<string, Subje
                 <span className="absolute inset-x-0 bottom-0 bg-black/22" style={{ height: `${100 - progress}%`, top: 0 }} aria-hidden />
                 <span className="absolute inset-x-0 top-3 h-px bg-white/50" aria-hidden />
                 <span className="absolute inset-x-0 bottom-3 h-px bg-white/50" aria-hidden />
-                <span lang="ur" className="relative -rotate-90 whitespace-nowrap font-urdu text-[0.95rem] leading-[2.1] text-white sm:text-lg">{book.titleUr || nameOf(book)}</span>
+                <SpineTitle title={nameOf(book)} />
               </Link>
             </motion.li>
           );

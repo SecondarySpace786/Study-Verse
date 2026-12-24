@@ -25,7 +25,7 @@ const NEW_SUBJECT = "new";
 
 function blankBook(kind: BookKind, subjectId: string): Book {
   return {
-    id: uid(), subjectId, kind, title: "", titleUr: "", klass: "11th Class (FA Part 1)", board: "Punjab Board", medium: "Urdu", session: "", edition: "", author: "", description: "", category: "",
+    id: uid(), subjectId, kind, title: "", titleUr: "", titleRoman: "", klass: "11th Class (FA Part 1)", board: "Punjab Board", medium: "Urdu", session: "", edition: "", author: "", description: "", category: "",
     totalPages: 0, anchors: [[1, 1]], hasFile: false, order: Date.now(), archived: false, favorite: false, bookmarked: false, lastPage: 1, readPages: [], createdAt: Date.now(),
   };
 }
@@ -52,8 +52,8 @@ function DetailsDialog({ initial, subjects, isNew }: { initial: Book; subjects: 
   const [saving, setSaving] = useState(false);
   const paper = book.kind === "paper";
   const change = (changes: Partial<Book>) => setBook((b) => ({ ...b, ...changes }));
-  const text = (key: "title" | "titleUr" | "klass" | "board" | "medium" | "session" | "edition" | "author" | "category") => ({
-    value: book[key],
+  const text = (key: "title" | "titleUr" | "titleRoman" | "klass" | "board" | "medium" | "session" | "edition" | "author" | "category") => ({
+    value: book[key] ?? "",
     onChange: (e: { target: { value: string } }) => change({ [key]: e.target.value }),
   });
   const subject = subjects.find((s) => s.id === book.subjectId);
@@ -65,7 +65,7 @@ function DetailsDialog({ initial, subjects, isNew }: { initial: Book; subjects: 
     setSaving(true);
     try {
       const duplicate = isNew && (await findDuplicate(book.title, upload!.pdf.fingerprint, upload!.file.size));
-      if (duplicate && !(await confirm({ title: tr("You may already have this book"), body: tr("“{0}” has the same file or title. Add this one as a second copy?", duplicate.title), action: tr("Add anyway") }))) return;
+      if (duplicate && !(await confirm({ title: tr("You may already have this book"), body: tr("“{0}” has the same file or title. Add this one as a second copy?", nameOf(duplicate)), action: tr("Add anyway") }))) return;
 
       let subjectId = book.subjectId;
       if (subjectId === NEW_SUBJECT) {
@@ -79,11 +79,11 @@ function DetailsDialog({ initial, subjects, isNew }: { initial: Book; subjects: 
       if (isNew) {
         const { file, pdf } = upload!;
         await createBook({ ...next, hasFile: true, totalPages: pdf.totalPages, fingerprint: pdf.fingerprint, fileSize: file.size }, file, useChapters && !paper ? pdf.chapters : []);
-        toast.success(tr("{0} added", next.title), { action: { label: tr("Open"), onClick: () => router.push(paper ? readerHref(next.id) : bookHref(next.id)) } });
+        toast.success(tr("{0} added", nameOf(next)), { action: { label: tr("Open"), onClick: () => router.push(paper ? readerHref(next.id) : bookHref(next.id)) } });
       } else {
-        const { title, titleUr, klass, board, medium, session, edition, author, description, category, color, cover, coverUrl, anchors } = next;
+        const { title, titleUr, titleRoman, klass, board, medium, session, edition, author, description, category, color, cover, coverUrl, anchors } = next;
         await db.transaction("rw", [db.books, db.chapters, db.questions, db.bookmarks], async () => {
-          await db.books.update(book.id, { subjectId, title, titleUr, klass, board, medium, session, edition, author, description, category, color, cover, coverUrl, anchors });
+          await db.books.update(book.id, { subjectId, title, titleUr, titleRoman, klass, board, medium, session, edition, author, description, category, color, cover, coverUrl, anchors });
           if (subjectId !== initial.subjectId) {
             await db.chapters.where({ bookId: book.id }).modify({ subjectId });
             await db.questions.where({ bookId: book.id }).modify({ subjectId });
@@ -146,6 +146,7 @@ function DetailsDialog({ initial, subjects, isNew }: { initial: Book; subjects: 
           <div className="grid grid-cols-1 min-w-0 flex-1 gap-4 sm:grid-cols-2">
             <Field label={paper ? tr("Paper title") : tr("Title in English")} className={paper ? "sm:col-span-2" : ""}><Input required maxLength={120} {...text("title")} /></Field>
             {!paper && <Field label={tr("Title in Urdu")}><Input dir="rtl" className="urdu" maxLength={120} {...text("titleUr")} /></Field>}
+            {!paper && <Field label={tr("Title in Roman Urdu")}><Input maxLength={120} {...text("titleRoman")} /></Field>}
             <Field label={tr("Subject")}>
               <Select value={book.subjectId} onChange={(e) => change({ subjectId: e.target.value })}>
                 {subjects.map((s) => <option key={s.id} value={s.id}>{nameOf(s)}</option>)}

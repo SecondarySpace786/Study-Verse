@@ -5,7 +5,7 @@ import { ArrowLeft, Bookmark, BookOpen, Brain, ExternalLink, FileText, FileUp, L
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { nameOf, otherNameOf, tr } from "@/lib/i18n";
+import { nameOf, tr } from "@/lib/i18n";
 import { BookEditor } from "@/components/books/book-editor";
 import { ChapterEditor, openChapterEditor } from "@/components/books/chapter-editor";
 import { ChapterList } from "@/components/books/chapters-view";
@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { ProgressBar, Ring } from "@/components/ui/progress";
 import { MORE_SOURCES } from "@/data/kits";
-import { useBook, useChapters, useStudyData, useSubjectMap } from "@/hooks/use-data";
+import { useBook, useChapters, useDisplayLabel, useStudyData, useSubjectMap } from "@/hooks/use-data";
 import { formatDay, formatDuration } from "@/lib/format";
 import { db } from "@/lib/db";
 import { bookHref, chapterHref, exerciseHref, readerHref, testHref } from "@/lib/links";
@@ -72,7 +72,7 @@ function BookPage({ book, tab }: { book: Book; tab: Tab }) {
           <BookCover book={book} subject={subject} className="w-36 shrink-0 self-center shadow-2xl sm:w-48" />
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1"><h1 className="text-3xl font-extrabold leading-tight sm:text-[2.6rem]">{nameOf(book)}</h1><p dir="rtl" lang="ur" className="urdu w-fit text-xl text-white/90 sm:text-2xl">{otherNameOf(book)}</p></div>
+              <div className="min-w-0 flex-1"><h1 className="text-3xl font-extrabold leading-tight sm:text-[2.6rem]"><bdi>{nameOf(book)}</bdi></h1></div>
               <Menu trigger={<button type="button" aria-label={tr("Book actions")} className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15 hover:bg-white/25"><MoreVertical className="size-5" /></button>} actions={actions(book).filter((a) => a.label !== tr("Book page"))} />
             </div>
             {book.description && <p className="mt-2 max-w-2xl leading-relaxed text-white/85">{tr(book.description)}</p>}
@@ -192,6 +192,7 @@ function BookmarksTab({ book, chapters }: { book: Book; chapters: Chapter[] }) {
 }
 
 function TestsTab({ book, chapters }: { book: Book; chapters: Chapter[] }) {
+  const label = useDisplayLabel();
   const tests = useLiveQuery(async () => (await db.tests.orderBy("startedAt").reverse().toArray()).filter((r) => r.finishedAt && r.config.subjectIds.includes(book.subjectId)), [book.subjectId]) ?? [];
   const counts = useLiveQuery(async () => {
     const result: Record<string, number> = {};
@@ -205,7 +206,7 @@ function TestsTab({ book, chapters }: { book: Book; chapters: Chapter[] }) {
         {chapters.map((c) => <div key={c.id} className="flex items-center gap-3 px-4 py-2.5"><Text className="min-w-0 flex-1 font-semibold">{c.title}</Text><span className="text-sm text-ink-soft">{tr("{0} questions", counts?.[c.id] ?? 0)}</span>{counts?.[c.id] ? <Button size="sm" variant="tint" asChild><Link href={testHref({ subject: book.subjectId, chapter: c.id })}>{tr("Start test")}</Link></Button> : <Button size="sm" variant="outline" asChild><Link href={exerciseHref(c.id)}>{tr("Add questions")}</Link></Button>}</div>)}
         {!chapters.length && <p className="p-5 text-ink-soft">{tr("Add chapters first.")}</p>}
       </section>
-      <section className="card p-4"><h2 className="mb-2 text-lg font-bold">{tr("Recent results")}</h2>{tests.length ? <ul className="divide-y">{tests.slice(0, 8).map((r) => <li key={r.id}><Link href={`/results/view?id=${r.id}`} className="flex justify-between gap-3 py-2.5 text-sm"><Text className="truncate font-semibold">{r.config.title}</Text><span className="font-bold tabular-nums">{summarize(r).percent}%</span></Link></li>)}</ul> : <p className="text-sm text-ink-soft">{tr("No tests taken yet.")}</p>}</section>
+      <section className="card p-4"><h2 className="mb-2 text-lg font-bold">{tr("Recent results")}</h2>{tests.length ? <ul className="divide-y">{tests.slice(0, 8).map((r) => <li key={r.id}><Link href={`/results/view?id=${r.id}`} className="flex justify-between gap-3 py-2.5 text-sm"><Text className="truncate font-semibold">{label(r.config.title)}</Text><span className="font-bold tabular-nums">{summarize(r).percent}%</span></Link></li>)}</ul> : <p className="text-sm text-ink-soft">{tr("No tests taken yet.")}</p>}</section>
     </div>
   );
 }

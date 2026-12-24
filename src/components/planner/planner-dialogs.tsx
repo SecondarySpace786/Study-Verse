@@ -27,7 +27,8 @@ export function TaskDialog({ task, isNew, onClose }: { task: PlanTask; isNew: bo
   const subjects = useSubjectMap();
   const [draft, setDraft] = useState(task);
   const change = (changes: Partial<PlanTask>) => setDraft((d) => ({ ...d, ...changes }));
-  const auto = chapters.get(draft.chapterId ?? "")?.title ?? subjects.get(draft.subjectId ?? "")?.name ?? "";
+  const subject = subjects.get(draft.subjectId ?? "");
+  const auto = chapters.get(draft.chapterId ?? "")?.title ?? (subject ? nameOf(subject) : "");
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const title = draft.title.trim() || auto;
@@ -55,7 +56,8 @@ export function ExamDialog({ exam, isNew, onClose }: { exam: Exam; isNew: boolea
   const [draft, setDraft] = useState(exam);
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    const title = draft.title.trim() || subjects.get(draft.subjectId ?? "")?.name;
+    const subject = subjects.get(draft.subjectId ?? "");
+    const title = draft.title.trim() || (subject && nameOf(subject));
     if (!title) return void toast.error(tr("Name the exam or choose a subject."));
     await db.exams.put({ ...draft, title });
     toast.success(tr("Exam date saved"));

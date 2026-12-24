@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, FileUp, MoreVertical, Pencil, Plus, Trash2 } from "
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { nameOf, otherNameOf, tr } from "@/lib/i18n";
+import { nameOf, tr } from "@/lib/i18n";
 import { BookEditor } from "@/components/books/book-editor";
 import { BookCover } from "@/components/books/cover";
 import { openBookEditor, useBookActions } from "@/components/books/use-book-actions";
@@ -82,7 +82,7 @@ function SubjectRow({ subject, count, onEdit }: { subject: Subject; count: numbe
     });
     toast.success(tr("Subject deleted"));
   };
-  return <li className="flex items-center gap-4 p-4"><SubjectBadge subject={subject} /><div className="min-w-0 flex-1"><p className="truncate font-bold">{nameOf(subject)}</p><p lang="ur" dir="rtl" className="urdu w-fit text-sm text-ink-soft">{otherNameOf(subject)}</p></div><span className="text-sm text-ink-soft">{count} {count === 1 ? tr("book") : tr("books")}</span><Button variant="ghost" size="icon-sm" aria-label={tr("Edit {0}", nameOf(subject))} onClick={onEdit}><Pencil /></Button>{subject.custom && !count && <Button variant="ghost" size="icon-sm" aria-label={tr("Delete {0}", nameOf(subject))} onClick={() => void remove()}><Trash2 /></Button>}</li>;
+  return <li className="flex items-center gap-4 p-4"><SubjectBadge subject={subject} /><div className="min-w-0 flex-1"><p className="truncate font-bold">{nameOf(subject)}</p></div><span className="text-sm text-ink-soft">{count} {count === 1 ? tr("book") : tr("books")}</span><Button variant="ghost" size="icon-sm" aria-label={tr("Edit {0}", nameOf(subject))} onClick={onEdit}><Pencil /></Button>{subject.custom && !count && <Button variant="ghost" size="icon-sm" aria-label={tr("Delete {0}", nameOf(subject))} onClick={() => void remove()}><Trash2 /></Button>}</li>;
 }
 
 function SubjectDialog({ subject, onClose }: { subject: Subject; onClose: () => void }) {

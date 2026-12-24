@@ -4,7 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ChevronDown, ListTree, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { nameOf, otherNameOf, tr } from "@/lib/i18n";
+import { nameOf, tr } from "@/lib/i18n";
 import { ChapterEditor, openChapterEditor } from "@/components/books/chapter-editor";
 import { ChapterRow } from "@/components/books/chapter-row";
 import { EmptyState, PageHeader, PageSkeleton, SubjectBadge, subjectStyle } from "@/components/shared/bits";
@@ -66,7 +66,6 @@ export function ChaptersView() {
                 <SubjectBadge subject={subjects.get(book.subjectId)} className="bg-surface" />
                 <Link href={`/book?id=${book.id}`} className="min-w-0 flex-1">
                   <h2 className="truncate text-lg font-bold">{nameOf(book)}</h2>
-                  <span className="urdu block truncate text-sm text-ink-soft" lang="ur">{otherNameOf(book)}</span>
                 </Link>
                 {book.totalPages > 0 && <Button variant="ghost" size="icon-sm" aria-label={tr("Add a chapter to {0}", nameOf(book))} onClick={() => openChapterEditor(book, Date.now())}><Plus /></Button>}
                 <Button variant="ghost" size="icon-sm" aria-label={open ? tr("Hide chapters") : tr("Show chapters")} aria-expanded={open} onClick={() => setClosed(open ? [...closed, book.id] : closed.filter((id) => id !== book.id))}><ChevronDown className={cn("transition-transform", open && "rotate-180")} /></Button>

@@ -2,7 +2,7 @@
 
 import { nameOf, tr } from "@/lib/i18n";
 import { useObjectUrl } from "@/hooks/use-object-url";
-import { SubjectIcon, subjectStyle } from "@/components/shared/bits";
+import { SubjectIcon, subjectStyle, Text } from "@/components/shared/bits";
 import { cn } from "@/lib/utils";
 import type { Book, Subject } from "@/types";
 
@@ -20,9 +20,9 @@ export function BookCover({ book, subject, className }: { book: Book; subject: S
           <span className="text-[clamp(0.6rem,1.2vw,0.75rem)] font-semibold opacity-85">{tr(book.klass.split(" (")[0])}</span>
           <div className="w-full">
             <SubjectIcon subject={subject} className="mx-auto mb-2 size-1/4 min-h-6 opacity-90" />
-            <p dir="rtl" className="urdu text-[clamp(0.85rem,1.8vw,1.35rem)]">{book.titleUr || nameOf(book)}</p>
+            <Text as="p" className="line-clamp-4 text-[clamp(0.85rem,1.8vw,1.35rem)] font-semibold">{nameOf(book)}</Text>
           </div>
-          <span className="line-clamp-2 text-[clamp(0.6rem,1.2vw,0.75rem)] font-semibold opacity-85">{nameOf(book)}</span>
+          <span aria-hidden />
         </div>
       )}
       <span className="pointer-events-none absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/30 via-white/25 to-transparent" />

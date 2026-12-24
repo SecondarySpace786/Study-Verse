@@ -3,8 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress";
 import { useRefresh } from "@/components/sync/use-refresh";
+import { useBooks } from "@/hooks/use-data";
 import { useOnline } from "@/hooks/use-online";
-import { tr } from "@/lib/i18n";
+import { displayLabel, tr } from "@/lib/i18n";
 import { useSync } from "@/stores/sync";
 
 function Fact({ label, value }: { label: string; value: string | number }) {
@@ -19,6 +20,7 @@ function Fact({ label, value }: { label: string; value: string | number }) {
 export function SyncDetails() {
   const sync = useSync();
   const online = useOnline();
+  const books = useBooks();
   const { busy, run } = useRefresh();
   const failedUploads = sync.failures.filter((f) => f.key.startsWith("files:")).length;
   return (
@@ -35,7 +37,7 @@ export function SyncDetails() {
       </dl>
       {sync.activity && (
         <div role="status" className="space-y-1.5">
-          <p className="break-words font-semibold">{tr(sync.activity, sync.subject)}</p>
+          <p className="break-words font-semibold">{tr(sync.activity, displayLabel(sync.subject.replace(/\.pdf$/i, ""), books ?? []))}</p>
           {sync.progress !== null && <ProgressBar label={tr("Upload progress")} value={Math.round(sync.progress * 100)} />}
         </div>
       )}

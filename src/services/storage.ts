@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { nameOf } from "@/lib/i18n";
 import { changeLocally } from "@/lib/sync/local";
 import { useAuth } from "@/stores/auth";
 
@@ -7,7 +8,7 @@ export async function listFiles(): Promise<{ id: string; title: string; size: nu
   const rows: { id: string; title: string; size: number; bundled: boolean }[] = [];
   await db.files.each((file) => {
     const book = books.get(file.id);
-    rows.push({ id: file.id, title: book?.title ?? file.name, size: file.blob.size, bundled: !!book?.bundledUrl });
+    rows.push({ id: file.id, title: book ? nameOf(book) : file.name, size: file.blob.size, bundled: !!book?.bundledUrl });
   });
   return rows.sort((a, b) => b.size - a.size);
 }

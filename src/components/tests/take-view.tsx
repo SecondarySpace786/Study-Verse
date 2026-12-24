@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/fields";
-import { useSubjectMap } from "@/hooks/use-data";
+import { useDisplayLabel, useSubjectMap } from "@/hooks/use-data";
 import { formatClock } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { isAnswered, isChoice } from "@/lib/tests";
@@ -37,6 +37,7 @@ export function TakeView() {
 }
 
 function Runner({ initial }: { initial: TestResult }) {
+  const label = useDisplayLabel();
   const router = useRouter();
   const subjects = useSubjectMap();
   const { config, questions } = initial;
@@ -113,7 +114,7 @@ function Runner({ initial }: { initial: TestResult }) {
       <header className="sticky top-0 z-20 border-b bg-surface">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
           <Button variant="ghost" size="icon" aria-label={tr("Leave and resume later")} title={tr("Leave and resume later")} asChild><Link href="/quizzes"><X /></Link></Button>
-          <Text className="min-w-0 flex-1 truncate font-bold">{config.title}</Text>
+          <Text className="min-w-0 flex-1 truncate font-bold">{label(config.title)}</Text>
           <RefreshButton />
           <span role="timer" aria-label={limit ? tr("Time left") : tr("Time taken")} className={cn("flex items-center gap-2 rounded-xl bg-muted px-3 py-2 font-bold tabular-nums", limit > 0 && left <= 60 && "bg-bad/15 text-bad")}><Clock3 className="size-4" />{formatClock(left)}</span>
           <Button variant="outline" size="icon" className="lg:hidden" aria-label={tr("Question list")} onClick={() => setMap(true)}><Grid3x3 /></Button>

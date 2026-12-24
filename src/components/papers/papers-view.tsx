@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm";
 import { Chip, Field, Input, Segmented, Select, Switch, Textarea } from "@/components/ui/fields";
-import { useChapters, useSubjects } from "@/hooks/use-data";
+import { useChapters, useDisplayLabel, useSubjects } from "@/hooks/use-data";
 import { db } from "@/lib/db";
 import { buildSections, DEFAULT_PATTERN, problemsOf, replacementFor, totalMarks, versionOf } from "@/lib/paper";
 import { uid } from "@/lib/utils";
@@ -40,6 +40,8 @@ function withSelection(paper: QuestionPaper, questions: Question[]): QuestionPap
 
 export function PapersView() {
   const subjects = useSubjects() ?? [];
+  const label = useDisplayLabel();
+  const paperName = ({ name, header }: QuestionPaper) => (name === `${header.subject} ${header.title}`.trim() ? `${label(header.subject)} ${header.title}`.trim() : name);
   const chapters = useChapters() ?? [];
   const questions = useLiveQuery(() => db.questions.toArray(), []);
   const saved = useLiveQuery(() => db.papers.orderBy("updatedAt").reverse().toArray(), []) ?? [];
@@ -106,7 +108,7 @@ export function PapersView() {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Select aria-label={tr("Saved papers")} className="w-auto max-w-72" value={saved.some((s) => s.id === paper.id) ? paper.id : ""} onChange={(e) => { const found = saved.find((s) => s.id === e.target.value); if (found) setPaper(found); }}>
             <option value="">{tr("Open a saved paper")}</option>
-            {saved.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {saved.map((s) => <option key={s.id} value={s.id}>{paperName(s)}</option>)}
           </Select>
           {saved.some((s) => s.id === paper.id) && <Button variant="ghost" size="sm" onClick={async () => { if (await confirm({ title: tr("Delete this paper?"), body: tr("The saved paper is removed from all your devices."), action: tr("Delete"), danger: true })) { await db.papers.delete(paper.id); setPaper(blankPaper()); } }}><Trash2 /> {tr("Delete")}</Button>}
         </div>

@@ -18,6 +18,7 @@ export interface Book {
   kind: BookKind;
   title: string;
   titleUr: string;
+  titleRoman?: string;
   klass: string;
   board: string;
   medium: string;

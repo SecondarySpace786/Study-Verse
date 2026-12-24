@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/fields";
 import { Menu } from "@/components/ui/menu";
 import { ProgressBar } from "@/components/ui/progress";
+import { titlesOf } from "@/lib/titles";
 import { useBooks, useChapters, useSubjectMap } from "@/hooks/use-data";
 import { db } from "@/lib/db";
 import { bookHref, readerHref } from "@/lib/links";
@@ -69,7 +70,7 @@ export function BookmarksView() {
     ...pages.map((b) => ({ id: b.id, bookId: b.bookId, page: b.page, label: tr(b.label), remove: () => { void db.bookmarks.delete(b.id); toast.success(tr("Bookmark removed"), { action: { label: tr("Undo"), onClick: () => void db.bookmarks.put(b) } }); } })),
     ...chapters.filter((c) => c.bookmarked).map((c) => ({ id: c.id, bookId: c.bookId, page: c.startPage, label: c.title, remove: () => void db.chapters.update(c.id, { bookmarked: false }) })),
   ].sort((a, b) => a.page - b.page);
-  const groups = books.map((book) => ({ book, rows: rows.filter((r) => r.bookId === book.id && matches(query, r.label, nameOf(book), book.titleUr)) })).filter((g) => g.rows.length || (g.book.bookmarked && matches(query, g.book.title, g.book.titleUr)));
+  const groups = books.map((book) => ({ book, rows: rows.filter((r) => r.bookId === book.id && matches(query, r.label, ...titlesOf(book))) })).filter((g) => g.rows.length || (g.book.bookmarked && matches(query, ...titlesOf(g.book))));
   return (
     <>
       <PageHeader title={tr("Bookmarks")} subtitle={tr("Saved pages, chapters and books.")} />

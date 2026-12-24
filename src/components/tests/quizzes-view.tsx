@@ -9,7 +9,7 @@ import { dateLocale, nameOf, tr } from "@/lib/i18n";
 import { PageHeader, PageSkeleton, SubjectBadge, subjectStyle, Text } from "@/components/shared/bits";
 import { TestSetup } from "@/components/tests/test-setup";
 import { Button } from "@/components/ui/button";
-import { useSubjects } from "@/hooks/use-data";
+import { useDisplayLabel, useSubjects } from "@/hooks/use-data";
 import { db } from "@/lib/db";
 import { isAnswered, isGradable, summarize } from "@/lib/tests";
 import type { TestConfig } from "@/types";
@@ -22,6 +22,7 @@ const PRESETS: { title: string; body: string; icon: LucideIcon; config: Partial<
 ];
 
 export function QuizzesView() {
+  const label = useDisplayLabel();
   const params = useSearchParams();
   const router = useRouter();
   const subjects = useSubjects();
@@ -47,7 +48,7 @@ export function QuizzesView() {
       {unfinished.length > 0 && (
         <section className="mb-6 space-y-2" aria-label={tr("Unfinished tests")}>
           {unfinished.map((t) => (
-            <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold bg-gold/10 p-4"><div className="min-w-0 flex-1"><Text className="block truncate font-bold">{t.config.title}</Text><span className="text-sm text-ink-soft">{tr("{0} of {1} answered", t.answers.filter(isAnswered).length, t.questions.length)}</span></div><Button size="sm" asChild><Link href={`/quizzes/take?id=${t.id}`}><Play /> {tr("Resume")}</Link></Button><Button size="icon-sm" variant="ghost" aria-label={tr("Discard test")} onClick={() => void db.tests.delete(t.id)}><Trash2 /></Button></div>
+            <div key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-gold bg-gold/10 p-4"><div className="min-w-0 flex-1"><Text className="block truncate font-bold">{label(t.config.title)}</Text><span className="text-sm text-ink-soft">{tr("{0} of {1} answered", t.answers.filter(isAnswered).length, t.questions.length)}</span></div><Button size="sm" asChild><Link href={`/quizzes/take?id=${t.id}`}><Play /> {tr("Resume")}</Link></Button><Button size="icon-sm" variant="ghost" aria-label={tr("Discard test")} onClick={() => void db.tests.delete(t.id)}><Trash2 /></Button></div>
           ))}
         </section>
       )}
@@ -65,7 +66,7 @@ export function QuizzesView() {
           );
         })}
       </ul>
-      {finished.length > 0 && <><div className="mb-3 mt-9 flex items-center justify-between"><h2 className="text-xl font-bold">{tr("Recent results")}</h2><Link href="/results" className="text-sm font-semibold text-accent-text hover:underline">{tr("View all")}</Link></div><ul className="card divide-y">{finished.slice(0, 5).map((t) => <li key={t.id}><Link href={`/results/view?id=${t.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/50"><BookOpenCheck className="size-5 text-ink-faint" /><Text className="min-w-0 flex-1 truncate font-semibold">{t.config.title}</Text><span className="text-sm text-ink-soft max-sm:hidden">{new Date(t.startedAt).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="font-display text-lg font-bold tabular-nums">{summarize(t).percent}%</span></Link></li>)}</ul></>}
+      {finished.length > 0 && <><div className="mb-3 mt-9 flex items-center justify-between"><h2 className="text-xl font-bold">{tr("Recent results")}</h2><Link href="/results" className="text-sm font-semibold text-accent-text hover:underline">{tr("View all")}</Link></div><ul className="card divide-y">{finished.slice(0, 5).map((t) => <li key={t.id}><Link href={`/results/view?id=${t.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/50"><BookOpenCheck className="size-5 text-ink-faint" /><Text className="min-w-0 flex-1 truncate font-semibold">{label(t.config.title)}</Text><span className="text-sm text-ink-soft max-sm:hidden">{new Date(t.startedAt).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span><span className="font-display text-lg font-bold tabular-nums">{summarize(t).percent}%</span></Link></li>)}</ul></>}
       {!finished.length && <p className="mt-8 flex items-center gap-2 text-sm text-ink-soft"><ListChecks className="size-4" /> {tr("Your results and weak topics appear here after the first test.")}</p>}
       {active && <TestSetup key={JSON.stringify(active)} initial={active} onClose={close} />}
     </>

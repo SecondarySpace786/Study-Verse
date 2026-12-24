@@ -3,7 +3,7 @@
 import { Bookmark, GripVertical, Heart, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import type { HTMLAttributes, ReactNode } from "react";
-import { nameOf, otherNameOf, tr } from "@/lib/i18n";
+import { nameOf, tr } from "@/lib/i18n";
 import { BookCover } from "@/components/books/cover";
 import { openBookEditor, useBookActions } from "@/components/books/use-book-actions";
 import { subjectStyle, Text } from "@/components/shared/bits";
@@ -57,8 +57,7 @@ export function BookCard({ book, subject, chapters, view, dragHandle }: BookCard
 
   const names = (
     <Link href={bookHref(book.id)} className="group/name block min-w-0">
-      <h3 className={cn("line-clamp-2 text-[1.05rem] font-bold leading-snug decoration-2 underline-offset-4 group-hover/name:underline", !list && "min-h-[2.9rem]")}>{nameOf(book)}</h3>
-      <span dir="rtl" lang="ur" className={cn("urdu block truncate py-0.5 text-ink-soft", list ? "text-start text-sm rtl:text-start" : "text-end text-base")}>{otherNameOf(book) || "\u00a0"}</span>
+      <h3 className={cn("line-clamp-2 text-[1.05rem] font-bold leading-snug decoration-2 underline-offset-4 group-hover/name:underline", !list && "min-h-[2.9rem]")}><bdi>{nameOf(book)}</bdi></h3>
     </Link>
   );
 

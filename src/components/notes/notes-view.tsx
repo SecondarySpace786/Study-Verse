@@ -16,7 +16,7 @@ import { db } from "@/lib/db";
 import { matches } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { createNote, deleteNoteForever } from "@/services/notes";
-import type { Note } from "@/types";
+import type { Note, Subject } from "@/types";
 
 type Filter = "all" | "favorite" | "bin";
 
@@ -55,7 +55,7 @@ export function NotesView() {
           <Segmented label={tr("Show")} value={filter} onChange={setFilter} options={[{ value: "all", label: tr("All") }, { value: "favorite", label: tr("Favourites") }, { value: "bin", label: tr("Recycle bin") }]} />
           {bin && visible.length > 0 && <Button variant="outline" size="sm" className="text-bad" onClick={() => void emptyBin()}><Trash2 /> {tr("Empty bin")}</Button>}
           <ul className="scroll-thin min-h-0 flex-1 space-y-2 overflow-y-auto pe-1">
-            {visible.map((n) => <NoteRow key={n.id} note={n} active={n.id === selected} subject={subjects.get(n.subjectId ?? "")?.name} onOpen={() => open(n.id)} />)}
+            {visible.map((n) => <NoteRow key={n.id} note={n} active={n.id === selected} subject={subjects.get(n.subjectId ?? "")} onOpen={() => open(n.id)} />)}
           </ul>
           {!visible.length && <EmptyState icon={NotebookPen} title={bin ? tr("The bin is empty") : query || subject || filter !== "all" ? tr("No notes match") : tr("No notes yet")} body={bin ? tr("Deleted notes wait here until you remove them for good.") : tr("Notes save by themselves as you type, in English or Urdu.")} />}
         </aside>
@@ -67,12 +67,12 @@ export function NotesView() {
   );
 }
 
-function NoteRow({ note, active, subject, onOpen }: { note: Note; active: boolean; subject?: string; onOpen: () => void }) {
+function NoteRow({ note, active, subject, onOpen }: { note: Note; active: boolean; subject?: Subject; onOpen: () => void }) {
   const body = (
     <>
       <span className="flex items-center gap-2"><Text className="min-w-0 flex-1 truncate font-semibold">{note.title || tr("Untitled note")}</Text>{note.pinned && <Pin className="size-3.5 fill-current text-ink-faint" />}{note.favorite && <Heart className="size-3.5 fill-current text-ink-faint" />}</span>
       {note.text && <Text className="line-clamp-2 text-sm text-ink-soft">{note.text.slice(0, 160)}</Text>}
-      <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-ink-soft"><span>{new Date(note.updatedAt).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span>{subject && <span>{subject}</span>}{note.tags.map((tag) => <span key={tag} dir="auto">#{tag}</span>)}</span>
+      <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-ink-soft"><span>{new Date(note.updatedAt).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}</span>{subject && <span>{nameOf(subject)}</span>}{note.tags.map((tag) => <span key={tag} dir="auto">#{tag}</span>)}</span>
     </>
   );
   const style = note.color ? { borderInlineStartColor: note.color, borderInlineStartWidth: 5 } : undefined;

@@ -5,7 +5,7 @@ import { BookCheck, BookOpen, Brain, CalendarDays, CalendarPlus, Clock3, FileQue
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { dateLocale, nameOf, otherNameOf, tr } from "@/lib/i18n";
+import { dateLocale, nameOf, tr } from "@/lib/i18n";
 import { BookCover } from "@/components/books/cover";
 import { BookEditor } from "@/components/books/book-editor";
 import { openBookEditor } from "@/components/books/use-book-actions";
@@ -14,7 +14,7 @@ import { Panel } from "@/components/dashboard/panel";
 import { EmptyState, PageSkeleton, SubjectBadge, subjectStyle, Text } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { ProgressBar, Ring } from "@/components/ui/progress";
-import { useStudyData, useSubjectMap } from "@/hooks/use-data";
+import { useDisplayLabel, useStudyData, useSubjectMap } from "@/hooks/use-data";
 import { addDays, dayKey, dayRange, daysBetween } from "@/lib/dates";
 import { formatDay, formatDuration } from "@/lib/format";
 import { db } from "@/lib/db";
@@ -58,6 +58,7 @@ export function DashboardView() {
   const agenda = useAgenda();
   const subjects = useSubjectMap();
   const setQuickNote = useUi((s) => s.setQuickNote);
+  const label = useDisplayLabel();
   if (!data || !agenda) return <PageSkeleton />;
 
   const today = dayKey();
@@ -73,6 +74,14 @@ export function DashboardView() {
   const pendingExercises = chapters.filter((c) => c.exerciseStart && !c.exerciseDone && c.status !== "not-started").slice(0, 4);
   const week = dayRange(addDays(today, -6), today).map((day) => ({ label: formatDay(day, { weekday: "short" }), value: Math.round(totalSeconds(data.sessions.filter((s) => s.day === day)) / 60) }));
   const stats = subjectStats(data);
+  const nameOfBook = (id: string) => {
+    const book = bookMap.get(id);
+    return book ? nameOf(book) : "";
+  };
+  const nameOfSubject = (id: string) => {
+    const subject = subjects.get(id);
+    return subject ? nameOf(subject) : "";
+  };
 
   return (
     <div className="space-y-6">
@@ -95,7 +104,7 @@ export function DashboardView() {
             <div style={subjectStyle(last.color ?? subjects.get(last.subjectId)?.color)} className="flex gap-4 sm:gap-6">
               <BookCover book={last} subject={subjects.get(last.subjectId)} className="w-24 shrink-0 sm:w-32" />
               <div className="flex min-w-0 flex-1 flex-col">
-                <h3 className="text-xl font-bold leading-tight sm:text-2xl">{last.title}</h3>
+                <h3 className="text-xl font-bold leading-tight sm:text-2xl"><bdi>{nameOf(last)}</bdi></h3>
                 {lastChapter && <Text as="p" className="mt-1 text-ink-soft">{lastChapter.title}</Text>}
                 <p className="mt-1 text-sm text-ink-soft">{tr("Page {0} of the book, PDF page {1}", toPrinted(last, last.lastPage) ?? last.lastPage, last.lastPage)}</p>
                 <div className="mt-auto space-y-3 pt-4">
@@ -137,7 +146,7 @@ export function DashboardView() {
                   <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted/60">
                     <input type="checkbox" className="size-5 shrink-0 accent-(--accent)" checked={task.done} onChange={(e) => void toggleTask(task.id, e.target.checked)} />
                     <span className="w-12 shrink-0 text-sm tabular-nums text-ink-soft">{task.start}</span>
-                    <Text className={cn("min-w-0 flex-1 truncate font-medium", task.done && "text-ink-faint line-through")}>{task.title}</Text>
+                    <Text className={cn("min-w-0 flex-1 truncate font-medium", task.done && "text-ink-faint line-through")}>{label(task.title)}</Text>
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: subjects.get(task.subjectId ?? "")?.color ?? "var(--ink-faint)" }} />
                   </label>
                 </li>
@@ -167,7 +176,7 @@ export function DashboardView() {
                 return (
                   <li key={exam.id} style={subjectStyle(subjects.get(exam.subjectId ?? "")?.color)} className="flex items-center gap-3 rounded-2xl bg-sub-soft p-3">
                     <span className="w-12 text-center font-display text-2xl font-extrabold leading-none text-sub-text">{days}<span className="block font-sans text-[0.7rem] font-semibold">{days === 1 ? tr("day") : tr("days")}</span></span>
-                    <span className="min-w-0"><Text className="block truncate font-semibold">{exam.title}</Text><span className="text-sm text-ink-soft">{formatDay(exam.day, { weekday: "short", day: "numeric", month: "short" })}{exam.time && `, ${exam.time}`}</span></span>
+                    <span className="min-w-0"><Text className="block truncate font-semibold">{label(exam.title)}</Text><span className="text-sm text-ink-soft">{formatDay(exam.day, { weekday: "short", day: "numeric", month: "short" })}{exam.time && `, ${exam.time}`}</span></span>
                   </li>
                 );
               })}
@@ -181,7 +190,7 @@ export function DashboardView() {
               <li key={book.id}>
                 <Link href={bookHref(book.id)} style={subjectStyle(book.color ?? subjects.get(book.subjectId)?.color)} className="flex h-full items-center gap-3 rounded-2xl bg-sub-soft p-3 transition hover:brightness-97 dark:hover:brightness-115">
                   <SubjectBadge subject={subjects.get(book.subjectId)} className="size-12 bg-surface" />
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-bold leading-snug">{nameOf(book)}</span><span lang="ur" className="urdu block truncate text-sm text-ink-soft">{otherNameOf(book)}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-bold leading-snug"><bdi>{nameOf(book)}</bdi></span></span>
                 </Link>
               </li>
             ))}
@@ -192,10 +201,10 @@ export function DashboardView() {
           {agenda.due.length ? <RowList rows={agenda.due.slice(0, 5).map((c) => ({ id: c.id, href: chapterHref(c), title: c.title, note: c.nextRevision! < today ? "Overdue" : c.nextRevision === today ? tr("Today") : formatDay(c.nextRevision!), color: subjects.get(c.subjectId)?.color }))} /> : <EmptyState compact icon={Brain} title={tr("Nothing to revise yet")} body={tr("Finish a chapter and its first revision is set for the next day.")} />}
         </Panel>
         <Panel title={tr("Pending exercises")} href="/exercises">
-          {pendingExercises.length ? <RowList rows={pendingExercises.map((c) => ({ id: c.id, href: readerHref(c.bookId, c.exerciseStart), title: c.title, note: bookMap.get(c.bookId)?.title ?? "", color: subjects.get(c.subjectId)?.color }))} /> : <EmptyState compact icon={SquarePen} title={tr("No exercises waiting")} body={tr("Exercises appear here once you start reading a chapter.")} />}
+          {pendingExercises.length ? <RowList rows={pendingExercises.map((c) => ({ id: c.id, href: readerHref(c.bookId, c.exerciseStart), title: c.title, note: nameOfBook(c.bookId), color: subjects.get(c.subjectId)?.color }))} /> : <EmptyState compact icon={SquarePen} title={tr("No exercises waiting")} body={tr("Exercises appear here once you start reading a chapter.")} />}
         </Panel>
         <Panel title={tr("Important questions")} href="/questions/important">
-          {agenda.important.length ? <RowList rows={agenda.important.map((q) => ({ id: q.id, href: "/questions/important", title: q.text, note: subjects.get(q.subjectId)?.name ?? "", color: subjects.get(q.subjectId)?.color }))} /> : <EmptyState compact icon={Star} title={tr("No starred questions")} body={tr("Star a question to keep it here for exam week.")} />}
+          {agenda.important.length ? <RowList rows={agenda.important.map((q) => ({ id: q.id, href: "/questions/important", title: q.text, note: nameOfSubject(q.subjectId), color: subjects.get(q.subjectId)?.color }))} /> : <EmptyState compact icon={Star} title={tr("No starred questions")} body={tr("Star a question to keep it here for exam week.")} />}
         </Panel>
         <Panel title={tr("Recently opened books")} href="/recent" className="xl:col-span-2">
           {recent.length ? (

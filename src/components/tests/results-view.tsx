@@ -10,7 +10,7 @@ import { dateLocale, nameOf, tr } from "@/lib/i18n";
 import { EmptyState, PageHeader, PageSkeleton, Text } from "@/components/shared/bits";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/fields";
-import { useSubjects } from "@/hooks/use-data";
+import { useDisplayLabel, useSubjects } from "@/hooks/use-data";
 import { formatClock } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { averageTestScore } from "@/lib/stats";
@@ -19,6 +19,7 @@ import { summarize } from "@/lib/tests";
 const LineTrend = dynamic(() => import("@/components/analytics/charts").then((m) => m.LineTrend), { ssr: false, loading: () => <div className="skeleton h-56" /> });
 
 export function ResultsView() {
+  const label = useDisplayLabel();
   const subjects = useSubjects();
   const tests = useLiveQuery(() => db.tests.orderBy("startedAt").reverse().toArray(), []);
   const [subject, setSubject] = useState("");
@@ -34,7 +35,7 @@ export function ResultsView() {
         {shown.map((t) => {
           const s = summarize(t);
           return (
-            <li key={t.id} className="flex items-center gap-2 pe-3 hover:bg-muted/50"><Link href={`/results/view?id=${t.id}`} className="flex min-w-0 flex-1 items-center gap-4 py-4 ps-5"><span className="w-16 font-display text-2xl font-extrabold tabular-nums">{s.percent}%</span><span className="min-w-0 flex-1"><Text className="block truncate font-semibold">{t.config.title}</Text><span className="text-sm text-ink-soft">{tr("{0}, {1} of {2} marks, {3}{4}", day(t.startedAt), s.obtained, s.total, formatClock(t.seconds), s.pending > 0 && tr(", {0} to mark", s.pending))}</span></span></Link><Button variant="ghost" size="icon-sm" aria-label={tr("Delete result")} onClick={() => { void db.tests.delete(t.id); toast.success(tr("Result deleted"), { action: { label: tr("Undo"), onClick: () => void db.tests.put(t) } }); }}><Trash2 /></Button></li>
+            <li key={t.id} className="flex items-center gap-2 pe-3 hover:bg-muted/50"><Link href={`/results/view?id=${t.id}`} className="flex min-w-0 flex-1 items-center gap-4 py-4 ps-5"><span className="w-16 font-display text-2xl font-extrabold tabular-nums">{s.percent}%</span><span className="min-w-0 flex-1"><Text className="block truncate font-semibold">{label(t.config.title)}</Text><span className="text-sm text-ink-soft">{tr("{0}, {1} of {2} marks, {3}{4}", day(t.startedAt), s.obtained, s.total, formatClock(t.seconds), s.pending > 0 && tr(", {0} to mark", s.pending))}</span></span></Link><Button variant="ghost" size="icon-sm" aria-label={tr("Delete result")} onClick={() => { void db.tests.delete(t.id); toast.success(tr("Result deleted"), { action: { label: tr("Undo"), onClick: () => void db.tests.put(t) } }); }}><Trash2 /></Button></li>
           );
         })}
       </ul>
